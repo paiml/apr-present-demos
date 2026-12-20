@@ -6,14 +6,8 @@
   <title>apr-present-demos — Sovereign 100+ Widget WASM Gallery</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --border: #243047;
-      --text: #e6edf7;
-      --muted: #8fa1bd;
-      --accent: #38bdf8;
-      --ok: #34d399;
-      --warn: #fbbf24;
+      --bg: #0b0f17; --panel: #131a26; --border: #243047;
+      --text: #e6edf7; --muted: #8fa1bd; --accent: #38bdf8; --ok: #34d399;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -40,7 +34,7 @@
     .stage { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 22px; }
     .stage-grid { display: grid; grid-template-columns: 1fr 290px; gap: 18px; align-items: start; }
     @media (max-width: 760px) { .stage-grid { grid-template-columns: 1fr; } }
-    canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #05080d; display: block; }
+    canvas { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #05080d; display: block; cursor: pointer; touch-action: none; }
     .metrics { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; background: #090d14; border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-top: 10px; }
     .metrics div { display: flex; justify-content: space-between; padding: 2px 0; }
     .controls label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
@@ -54,27 +48,25 @@
     <header>
       <div>
         <h1>apr-present-demos</h1>
-        <p class="sub">Paginated Sovereign 2D/3D WASM Widget Gallery for <a href="https://github.com/paiml/aprender">paiml/aprender</a> &mdash; <strong id="total-count">0</strong> verified widgets (<code>12</code>/page, press <code>/</code> to search, <code>&larr;</code>/<code>&rarr;</code> to paginate)</p>
+        <p class="sub">Interactive Sovereign 2D/3D WASM Widget Gallery for <a href="https://github.com/paiml/aprender">paiml/aprender</a> &mdash; <strong id="total-count">0</strong> verified widgets (click/drag directly on the live WASM canvas!)</p>
       </div>
       <span class="badge">Brick WASM: __HELLO_BRICK_GZ_BYTES__ B gz (&le; 65,536 B)</span>
     </header>
 
     <section class="stage" id="live-stage">
       <div class="stage-grid">
-        <canvas id="brick-canvas" width="640" height="280"></canvas>
+        <canvas id="brick-canvas" width="600" height="260"></canvas>
         <div class="controls">
-          <strong id="stage-title">hello_brick.wasm — Live Stage</strong>
-          <p id="stage-desc" class="thumb-desc">Click any widget thumbnail below to inspect its deterministic SVG, FNV-1a digest, and live WASM frame output.</p>
-          <label style="margin-top:10px;">Viewport Width: <strong id="w-val">600</strong> px
-            <input id="w-slider" type="range" min="160" max="620" step="10" value="600">
-          </label>
-          <label>Viewport Height: <strong id="h-val">240</strong> px
-            <input id="h-slider" type="range" min="120" max="260" step="10" value="240">
+          <strong id="stage-title">Loading WASM widget...</strong>
+          <p id="stage-desc" class="thumb-desc">Click or drag on the canvas to interact with the live Rust WASM widget.</p>
+          <label style="margin-top:10px;">Interactive Value: <strong id="val-label">62%</strong>
+            <input id="val-slider" type="range" min="0" max="100" step="1" value="62">
           </label>
           <div class="metrics">
             <div><span>WASM status</span><strong id="wasm-status">loading...</strong></div>
             <div><span>Draw commands</span><strong id="cmd-count">-</strong></div>
-            <div><span>Selected FNV-1a</span><strong id="sel-hash">-</strong></div>
+            <div><span>Interactions</span><strong id="click-count">0</strong></div>
+            <div><span>Thumb FNV-1a</span><strong id="sel-hash">-</strong></div>
             <div><span>Thumb size</span><strong id="sel-bytes">-</strong></div>
           </div>
         </div>
@@ -94,21 +86,27 @@
     (async () => {
       const PER_PAGE = 12;
       const params = new URLSearchParams(location.search);
-      let state = {
+      const state = {
         page: Math.max(1, Number(params.get('page') || 1)),
         cat: params.get('cat') || 'all',
         q: params.get('q') || '',
-        widget: params.get('widget') || ''
+        widget: params.get('widget') || 'button',
+        clicks: 0,
+        toggled: 0,
+        value: 0.62,
+        hx: 0.5,
+        hy: 0.5,
+        dragging: false
       };
 
       const canvas = document.getElementById('brick-canvas');
       const ctx = canvas.getContext('2d');
-      const wSlider = document.getElementById('w-slider');
-      const hSlider = document.getElementById('h-slider');
+      const valSlider = document.getElementById('val-slider');
       const searchEl = document.getElementById('search-input');
       searchEl.value = state.q;
+      const decoder = new TextDecoder();
 
-      let renderFrame = null;
+      let wasm = null;
       let widgets = [];
       try {
         const [wasmResp, manResp] = await Promise.all([
@@ -116,7 +114,7 @@
           fetch('./manifest.json')
         ]);
         const { instance } = await WebAssembly.instantiate(await wasmResp.arrayBuffer(), {});
-        renderFrame = instance.exports.render_frame;
+        wasm = instance.exports;
         widgets = await manResp.json();
         document.getElementById('wasm-status').textContent = 'ready (wasm32)';
         document.getElementById('wasm-status').style.color = '#34d399';
@@ -138,33 +136,95 @@
         history.replaceState(null, '', qs ? '?' + qs : location.pathname);
       }
 
-      function drawStage(selected) {
-        const w = Number(wSlider.value);
-        const h = Number(hSlider.value);
-        document.getElementById('w-val').textContent = String(w);
-        document.getElementById('h-val').textContent = String(h);
-        const cmds = renderFrame(w, h);
-        document.getElementById('cmd-count').textContent = String(cmds);
-        ctx.fillStyle = '#05080d';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const ox = Math.floor((canvas.width - w) / 2);
-        const oy = Math.floor((canvas.height - h) / 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(ox, oy, w, h);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(ox + 8, oy + 8, Math.max(0, w - 16), Math.max(0, h - 16));
-        ctx.fillStyle = '#e6edf7';
-        ctx.font = '600 14px ui-monospace, monospace';
-        const label = selected ? selected.slug + ' [' + selected.category + ']' : 'hello_brick.wasm';
-        ctx.fillText(label + ' :: render_frame(' + w + ', ' + h + ') -> ' + cmds + ' cmds', ox + 18, oy + 36);
-        if (selected) {
-          document.getElementById('stage-title').textContent = selected.title + ' (' + selected.tier + ')';
-          document.getElementById('stage-desc').textContent = selected.description;
-          document.getElementById('sel-hash').textContent = selected.fnv1a;
-          document.getElementById('sel-bytes').textContent = selected.bytes + ' B SVG';
+      function execDrawCommands(cmds) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const c of cmds) {
+          if (c.t === 'rect') {
+            ctx.beginPath();
+            if (c.r > 0 && ctx.roundRect) ctx.roundRect(c.x, c.y, c.w, c.h, c.r);
+            else ctx.rect(c.x, c.y, c.w, c.h);
+            if (c.f && c.f !== 'none') { ctx.fillStyle = c.f; ctx.fill(); }
+            if (c.s && c.s !== 'none' && c.sw > 0) { ctx.strokeStyle = c.s; ctx.lineWidth = c.sw; ctx.stroke(); }
+          } else if (c.t === 'circle') {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, Math.max(0, c.r), 0, Math.PI * 2);
+            if (c.f && c.f !== 'none') { ctx.fillStyle = c.f; ctx.fill(); }
+          } else if (c.t === 'path' && c.p && c.p.length > 0) {
+            ctx.beginPath();
+            ctx.moveTo(c.p[0][0], c.p[0][1]);
+            for (let i = 1; i < c.p.length; i++) ctx.lineTo(c.p[i][0], c.p[i][1]);
+            if (c.c) ctx.closePath();
+            ctx.strokeStyle = c.s;
+            ctx.lineWidth = c.sw;
+            ctx.stroke();
+          } else if (c.t === 'arc') {
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.arc(c.x, c.y, Math.max(0, c.r), c.a0, c.a1);
+            ctx.closePath();
+            ctx.fillStyle = c.f;
+            ctx.fill();
+          } else if (c.t === 'text') {
+            ctx.fillStyle = c.f;
+            ctx.font = '600 ' + c.sz + 'px ui-sans-serif, system-ui, sans-serif';
+            ctx.fillText(c.v, c.x, c.y);
+          }
         }
       }
+
+      function drawStage(selected) {
+        if (!selected) return;
+        const len = wasm.render_widget(
+          selected.id, canvas.width, canvas.height,
+          state.clicks, state.toggled, state.value, state.hx, state.hy
+        );
+        const ptr = wasm.cmd_buf_ptr();
+        const bytes = new Uint8Array(wasm.memory.buffer, ptr, len);
+        const cmds = JSON.parse(decoder.decode(bytes));
+        execDrawCommands(cmds);
+        document.getElementById('cmd-count').textContent = String(cmds.length);
+        document.getElementById('click-count').textContent = String(state.clicks);
+        document.getElementById('val-label').textContent = Math.round(state.value * 100) + '%';
+        document.getElementById('stage-title').textContent = selected.title + ' (' + selected.tier + ')';
+        document.getElementById('stage-desc').textContent = selected.description;
+        document.getElementById('sel-hash').textContent = selected.fnv1a;
+        document.getElementById('sel-bytes').textContent = selected.bytes + ' B SVG';
+      }
+
+      function currentWidget() {
+        return widgets.find(w => w.slug === state.widget) || widgets[0];
+      }
+
+      function pointerCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        return [
+          Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+        ];
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const [nx, ny] = pointerCoords(e);
+        state.dragging = true;
+        state.clicks += 1;
+        state.toggled = state.toggled ? 0 : 1;
+        state.hx = nx;
+        state.hy = ny;
+        state.value = nx;
+        valSlider.value = String(Math.round(nx * 100));
+        drawStage(currentWidget());
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        const [nx, ny] = pointerCoords(e);
+        state.hx = nx;
+        state.hy = ny;
+        if (state.dragging) {
+          state.value = nx;
+          valSlider.value = String(Math.round(nx * 100));
+        }
+        drawStage(currentWidget());
+      });
+      window.addEventListener('pointerup', () => { state.dragging = false; });
 
       function render() {
         const q = state.q.trim().toLowerCase();
@@ -186,6 +246,7 @@
         for (const cat of categories) {
           const btn = document.createElement('button');
           btn.className = 'cat-btn' + (state.cat === cat ? ' active' : '');
+          btn.dataset.cat = cat;
           btn.textContent = cat;
           btn.onclick = () => { state.cat = cat; state.page = 1; render(); };
           catBar.appendChild(btn);
@@ -196,11 +257,19 @@
         for (const w of slice) {
           const card = document.createElement('button');
           card.className = 'thumb-card' + (state.widget === w.slug ? ' selected' : '');
+          card.dataset.slug = w.slug;
           card.innerHTML =
-            '<img src="./' + w.thumb + '" alt="' + w.title + '" width="240" height="140" loading="lazy">' +
+            '<img src="./' + w.thumb + '" alt="' + w.title + '" width="240" height="140">' +
             '<div class="thumb-meta"><strong>' + w.title + '</strong><code>' + w.tier + '</code></div>' +
             '<p class="thumb-desc">' + w.description + '</p>';
-          card.onclick = () => { state.widget = w.slug; drawStage(w); render(); };
+          card.onclick = () => {
+            state.widget = w.slug;
+            state.clicks = 0;
+            state.toggled = 0;
+            state.value = 0.62;
+            valSlider.value = '62';
+            render();
+          };
           grid.appendChild(card);
         }
 
@@ -218,13 +287,11 @@
         for (let p = 1; p <= totalPages; p++) addBtn(String(p), p, false, p === state.page);
         addBtn('Next', state.page + 1, state.page >= totalPages, false);
 
-        const sel = widgets.find(w => w.slug === state.widget) || slice[0] || null;
-        drawStage(sel);
+        drawStage(currentWidget());
       }
 
       searchEl.addEventListener('input', () => { state.q = searchEl.value; state.page = 1; render(); });
-      wSlider.addEventListener('input', () => drawStage(widgets.find(w => w.slug === state.widget)));
-      hSlider.addEventListener('input', () => drawStage(widgets.find(w => w.slug === state.widget)));
+      valSlider.addEventListener('input', () => { state.value = Number(valSlider.value) / 100; drawStage(currentWidget()); });
       window.addEventListener('keydown', (e) => {
         if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }
         else if (e.key === 'ArrowLeft' && document.activeElement !== searchEl) { state.page = Math.max(1, state.page - 1); render(); }

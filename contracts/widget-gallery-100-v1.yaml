@@ -1,36 +1,40 @@
 metadata:
   kind: pattern
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2026-12-20"
   updated: "2026-12-20"
   author: PAIML Engineering
   registry: false
   references:
     - "paiml/apr-present-demos — 100+ Widget Gallery (Phase A: 40 -> Phase B: 80 -> Phase C: 104)"
-    - "crates/gallery-core/src/lib.rs — pagination, filtering, and deterministic 240x140 SVG thumbnails"
+    - "crates/widget-scene/src/lib.rs — real DrawCommand scene builder shared by WASM stage & SVG thumbs"
+    - "crates/gallery-core/src/lib.rs — pagination, filtering, and real DrawCommand -> SVG thumbnails"
+    - "tests/e2e/gallery-e2e.mjs — headless Chromium CDP E2E pixel & interaction falsifier"
   description: >
     Contract governing the paginated 100+ Widget Gallery in paiml/apr-present-demos.
-    Enforces unique widget slugs, valid categories, deterministic 240x140 SVG thumbnails
-    <= 4 KiB each with FNV-1a digests, bounded 12-per-page pagination, 100% coverage,
-    and 2-tier WASM gzip budgets (<= 64 KiB brick / <= 600 KiB 3D).
+    Forbids fake/shared stub rendering: every widget MUST emit a unique real DrawCommand
+    stream, mutate its rendered pixels on user interaction, generate its SVG thumbnail
+    from real DrawCommands, and pass headless Chromium E2E pixel verification.
 
 name: widget-gallery-100
-version: "1.0.0"
+version: "1.1.0"
 scope: >
-  registry/widgets.toml, crates/gallery-core, scripts/ci-check-widget-gallery.sh,
-  and GitHub Pages dist/ gallery output.
+  registry/widgets.toml, crates/widget-scene, crates/gallery-core, demos/hello-brick,
+  site/index.html, tests/e2e/gallery-e2e.mjs, and GitHub Pages dist/ output.
 status: active
 
 contract: |
-  (1) UNIQUE REGISTRY SLUGS & VALID CATEGORIES: Every widget in registry/widgets.toml
-      has a unique kebab-case slug, non-empty title, valid category from the 10-category
-      taxonomy, and valid tier (brick | 3d). Phase A >= 40, Phase B >= 80, Phase C >= 100.
-  (2) DETERMINISTIC SVG THUMBNAILS: Every registered widget produces a deterministic
-      240x140 XML-escaped SVG thumbnail <= 4,096 B with a reproducible 64-bit FNV-1a digest.
-  (3) BOUNDED PAGINATION: Gallery pagination serves 12 thumbnails per page; out-of-range
-      pages clamp cleanly to [1, total_pages]; empty filter sets return 0 items cleanly.
-  (4) ZERO SILENT DROPS & 100% COVERAGE: Every registered widget passes Brick verification
-      and layout/paint smoke tests with 100% line and function coverage in CI.
+  (1) WG-RENDER-001 (NO STUBS / UNIQUE DRAWCOMMANDS): Every registered widget slug produces
+      a non-empty real DrawCommand stream whose FNV-1a digest is strictly pairwise-unique
+      across all registered widgets. Thumbnails MUST be rendered from the same DrawCommands.
+  (2) WG-INTERACT-002 (LIVE INTERACTION MUTATION): Every registered widget mutates its
+      DrawCommand stream and FNV-1a digest under synthetic pointer/click/value interactions.
+  (3) WG-E2E-003 (HEADLESS BROWSER E2E): Headless Chromium serving dist/ MUST pass with
+      0 console/page errors, pairwise-distinct non-blank <canvas> PNG pixels across sampled
+      widgets, live canvas pixel change on click/drag, working pagination, category filter,
+      and search.
+  (4) DETERMINISTIC THUMBNAILS & 100% COVERAGE: Every widget thumbnail is <= 4,096 B,
+      100% line & function coverage across workspace libraries, Brick WASM <= 65,536 B gz.
 
 equations:
   page_count:
@@ -44,11 +48,19 @@ equations:
       - "pages(104, 12) = 9"
 
 falsification:
+  - id: WG-RENDER-001
+    description: "Every registered widget produces a unique non-empty DrawCommand stream (kills shared stubs)"
+    test: "cargo test -p widget-scene wg_render_001 && cargo test -p gallery-core real_registry_has_40_unique"
+    evidence: "crates/widget-scene/src/lib.rs"
+  - id: WG-INTERACT-002
+    description: "Every registered widget mutates DrawCommand digest on interaction"
+    test: "cargo test -p widget-scene wg_interact_002"
+    evidence: "crates/widget-scene/src/lib.rs"
+  - id: WG-E2E-003
+    description: "Headless Chromium E2E verifies 0 errors, distinct canvas pixels across widgets, and click/drag mutation"
+    test: "node tests/e2e/gallery-e2e.mjs dist"
+    evidence: "tests/e2e/gallery-e2e.mjs"
   - id: FALSIFY-GALLERY-100-001
     description: "Planted <min_widgets, missing thumbnail, or >4 KiB thumbnail MUST fail CI"
     test: "bash scripts/ci-check-widget-gallery.sh --self-test"
     evidence: "scripts/ci-check-widget-gallery.sh"
-  - id: FALSIFY-GALLERY-100-002
-    description: "Every registered widget produces a byte-identical <= 4 KiB SVG thumbnail"
-    test: "cargo test --workspace"
-    evidence: "crates/gallery-core/src/lib.rs"

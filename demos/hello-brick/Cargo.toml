@@ -11,3 +11,4 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 presentar-core = { package = "aprender-present-core", version = "0.82" }
+widget-scene = { path = "../../crates/widget-scene" }

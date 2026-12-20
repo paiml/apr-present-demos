@@ -8,6 +8,7 @@ repository.workspace = true
 
 [dependencies]
 presentar-core = { package = "aprender-present-core", version = "0.82" }
+widget-scene = { path = "../widget-scene" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
