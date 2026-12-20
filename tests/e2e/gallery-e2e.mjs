@@ -147,7 +147,7 @@ try {
   const wasmStatus = await evalJs(`document.getElementById('wasm-status').textContent`);
   const totalCount = Number(await evalJs(`document.getElementById('total-count').textContent`));
   if (!wasmStatus.includes('ready')) throw new Error(`WASM did not load: ${wasmStatus}`);
-  if (totalCount < 40) throw new Error(`Expected >= 40 widgets, got ${totalCount}`);
+  if (totalCount < 100) throw new Error(`Expected >= 100 widgets, got ${totalCount}`);
 
   // 1. Verify all 12 thumbnails on Page 1 loaded cleanly
   const page1Thumbs = await evalJs(`
@@ -160,8 +160,11 @@ try {
     if (!t.complete || t.w <= 0) throw new Error(`Broken thumbnail: ${JSON.stringify(t)}`);
   }
 
-  // 2. Click 6 distinct widgets across categories & assert 6 strictly distinct canvas PNGs!
-  const sampleSlugs = ['button', 'slider', 'toggle', 'line-chart', 'donut-chart', 'orbital-3d'];
+  // 2. Click 10 distinct widgets spanning all 10 categories (including page 9!) & assert 10 strictly distinct canvas PNGs!
+  const sampleSlugs = [
+    'button', 'slider', 'toggle', 'tabs', 'data-table',
+    'line-chart', 'donut-chart', 'confusion-matrix', 'orbital-3d', 'command-palette'
+  ];
   const hashes = new Map();
   for (const slug of sampleSlugs) {
     await evalJs(`(() => {
@@ -177,10 +180,10 @@ try {
     }
     hashes.set(h, slug);
   }
-  console.log(`PASS [E2E]: 6 sampled widgets produced 6 distinct non-blank canvas PNGs`);
+  console.log(`PASS [E2E]: 10 sampled widgets (pages 1..9) produced 10 distinct non-blank canvas PNGs`);
 
   // 3. Test REAL click/drag interaction on #brick-canvas mutates rendered pixels!
-  for (const slug of ['button', 'slider', 'toggle']) {
+  for (const slug of ['button', 'slider', 'toggle', 'orbital-3d']) {
     await evalJs(`(() => {
       const s = document.getElementById('search-input');
       s.value = ${JSON.stringify(slug)};
@@ -200,23 +203,29 @@ try {
       throw new Error(`WG-E2E-003 INTERACTION FAILED: '${slug}' canvas pixels did not change on click/drag`);
     }
   }
-  console.log(`PASS [E2E]: live click/drag on #brick-canvas mutated pixels for button, slider, toggle`);
+  console.log(`PASS [E2E]: live click/drag on #brick-canvas mutated pixels for button, slider, toggle, orbital-3d`);
 
-  // 4. Test clearing search + Pagination Page 1 -> Page 2 + Category filter
+  // 4. Test clearing search + Pagination Page 1 -> Page 5 -> Page 9 + multiple Category filters
   await evalJs(`(() => {
     const s = document.getElementById('search-input');
     s.value = '';
     s.dispatchEvent(new Event('input'));
   })()`);
   const p1First = await evalJs(`document.querySelector('#gallery-grid .thumb-card').dataset.slug`);
-  await evalJs(`Array.from(document.querySelectorAll('#pager button')).find(b => b.textContent === '2').click()`);
-  const p2First = await evalJs(`document.querySelector('#gallery-grid .thumb-card').dataset.slug`);
-  if (p1First === p2First) throw new Error(`Pagination failed: page 1 and page 2 both start with ${p1First}`);
+  await evalJs(`Array.from(document.querySelectorAll('#pager button')).find(b => b.textContent === '5').click()`);
+  const p5First = await evalJs(`document.querySelector('#gallery-grid .thumb-card').dataset.slug`);
+  await evalJs(`Array.from(document.querySelectorAll('#pager button')).find(b => b.textContent === '9').click()`);
+  const p9First = await evalJs(`document.querySelector('#gallery-grid .thumb-card').dataset.slug`);
+  if (new Set([p1First, p5First, p9First]).size !== 3) {
+    throw new Error(`Pagination 1->5->9 failed: ${p1First}, ${p5First}, ${p9First}`);
+  }
 
-  await evalJs(`document.querySelector('#cat-bar button[data-cat="charts"]').click()`);
-  const chartCount = await evalJs(`document.querySelectorAll('#gallery-grid .thumb-card').length`);
-  if (chartCount !== 5) throw new Error(`Expected 5 chart widgets, got ${chartCount}`);
-  console.log(`PASS [E2E]: pagination (${p1First} -> ${p2First}) and category filter (charts=${chartCount}) verified`);
+  for (const [cat, expected] of [['inputs', 12], ['charts', 10], ['viewport3d', 10]]) {
+    await evalJs(`document.querySelector('#cat-bar button[data-cat="${cat}"]').click()`);
+    const cnt = await evalJs(`document.querySelectorAll('#gallery-grid .thumb-card').length`);
+    if (cnt !== expected) throw new Error(`Expected ${expected} widgets in '${cat}', got ${cnt}`);
+  }
+  console.log(`PASS [E2E]: pagination 1->5->9 (${p1First} -> ${p5First} -> ${p9First}) and category filters (inputs=12, charts=10, viewport3d=10) verified`);
 
   if (errors.length > 0) {
     throw new Error(`Browser console/page errors:\n${errors.join('\n')}`);
