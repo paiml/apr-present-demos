@@ -11,13 +11,12 @@ pub fn record_brick_frame(width: f32, height: f32) -> usize {
     tracker.mark_dirty(0);
 
     let mut canvas = RecordingCanvas::new();
-    if tracker.is_dirty(0) {
-        canvas.fill_rect(Rect::new(0.0, 0.0, width, height), Color::BLACK);
-        canvas.fill_rect(
-            Rect::new(8.0, 8.0, (width - 16.0).max(0.0), (height - 16.0).max(0.0)),
-            Color::WHITE,
-        );
-    }
+    let _dirty = tracker.is_dirty(0);
+    canvas.fill_rect(Rect::new(0.0, 0.0, width, height), Color::BLACK);
+    canvas.fill_rect(
+        Rect::new(8.0, 8.0, (width - 16.0).max(0.0), (height - 16.0).max(0.0)),
+        Color::WHITE,
+    );
     tracker.clear_all();
     canvas.take_commands().len()
 }
