@@ -4,3 +4,5 @@
 /.tmp-pages-test/
 /Cargo.lock
 **/*.rs.bk
+
+.pv/
