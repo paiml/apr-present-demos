@@ -192,9 +192,12 @@ mod tests {
     const REAL_REGISTRY: &str = include_str!("../../../registry/widgets.toml");
 
     #[test]
-    fn real_registry_has_40_unique_drawcommand_thumbnails() {
-        let widgets = parse_registry(REAL_REGISTRY).expect("valid Phase A registry");
-        assert!(widgets.len() >= 40, "Phase A requires >= 40 widgets");
+    fn real_registry_has_104_unique_drawcommand_thumbnails() {
+        let widgets = parse_registry(REAL_REGISTRY).expect("valid 104-widget registry");
+        assert!(
+            widgets.len() >= 100,
+            "strict contract requires >= 100 widgets"
+        );
         let mut digests = HashSet::new();
         for w in &widgets {
             let (svg1, d1) = render_thumbnail_svg(w);
@@ -239,11 +242,11 @@ mod tests {
         let widgets = parse_registry(REAL_REGISTRY).unwrap();
         let p1 = paginate(&widgets, 1, PER_PAGE);
         assert_eq!(p1.items.len(), 12);
-        assert_eq!(p1.total_pages, 4);
+        assert_eq!(p1.total_pages, 9);
         assert!(!p1.has_prev && p1.has_next);
 
         let p_over = paginate(&widgets, 99, PER_PAGE);
-        assert_eq!(p_over.page, 4);
+        assert_eq!(p_over.page, 9);
         assert!(p_over.has_prev && !p_over.has_next);
 
         let empty: Vec<WidgetSpec> = Vec::new();
@@ -252,8 +255,8 @@ mod tests {
         assert_eq!(pe.page, 1);
         assert!(pe.items.is_empty());
 
-        assert_eq!(filter_widgets(&widgets, Some("charts"), "").len(), 5);
-        let search = filter_widgets(&widgets, Some("all"), "orbital");
+        assert_eq!(filter_widgets(&widgets, Some("charts"), "").len(), 10);
+        let search = filter_widgets(&widgets, Some("all"), "orbital-3d");
         assert_eq!(search.len(), 1);
         assert_eq!(search[0].slug, "orbital-3d");
     }
@@ -265,7 +268,7 @@ mod tests {
         let _ = fs::remove_dir_all(&out);
         let reg_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/widgets.toml");
         let count = run_cli(&reg_path, &out).expect("cli succeeds");
-        assert!(count >= 40);
+        assert!(count >= 100);
         assert!(out.join("manifest.json").is_file());
         assert!(out.join("thumbs/button.svg").is_file());
         assert!(run_cli(Path::new("/nonexistent/widgets.toml"), &out).is_err());

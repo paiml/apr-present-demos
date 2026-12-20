@@ -82,12 +82,19 @@ run_self_test() {
     printf '[[widget]]\nslug = "w1"\n' > "${scratch}/reg1.toml"
     printf '<svg width="240" height="140"></svg>\n' > "${d}/thumbs/w1.svg"
 
-    # 1. Under minimum count (1 < 2) MUST fail
-    if check_gallery "${scratch}/reg1.toml" "$d" 2 >/dev/null 2>&1; then
-        printf 'SELF-TEST FAIL: below-minimum widget count unexpectedly passed\n' >&2
+    # 1. Planted 99-widget fixture (< 100 strict gate) MUST fail
+    : > "${scratch}/reg99.toml"
+    local i=1
+    while [ "$i" -le 99 ]; do
+        printf '[[widget]]\nslug = "w%s"\n' "$i" >> "${scratch}/reg99.toml"
+        printf '<svg width="240" height="140"></svg>\n' > "${d}/thumbs/w${i}.svg"
+        i=$((i + 1))
+    done
+    if check_gallery "${scratch}/reg99.toml" "$d" 100 >/dev/null 2>&1; then
+        printf 'SELF-TEST FAIL: planted 99-widget fixture unexpectedly passed >= 100 gate\n' >&2
         return 1
     fi
-    printf 'SELF-TEST PASS: below-minimum widget count rejected\n'
+    printf 'SELF-TEST PASS: planted 99-widget fixture rejected (< 100)\n'
 
     # 2. Missing thumbnail MUST fail
     printf '[[widget]]\nslug = "w1"\n[[widget]]\nslug = "missing"\n' > "${scratch}/reg2.toml"
@@ -118,7 +125,7 @@ run_self_test() {
 main() {
     local registry="registry/widgets.toml"
     local dist="dist"
-    local min_widgets=40
+    local min_widgets=100
 
     while [ "$#" -gt 0 ]; do
         case "$1" in

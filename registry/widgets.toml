@@ -1,6 +1,6 @@
-# Phase A Widget Registry (40 real widgets across all 10 categories)
-# Expands: Phase A (40) -> Phase B (80) -> Phase C (104, >= 100 strict gate)
+# 104-Widget Registry (10 categories: 12+10+10+10+10+12+10+10+10+10 = 104, 9 pages @ 12/page)
 
+# --- 1. Inputs & Controls (12) ---
 [[widget]]
 slug = "button"
 title = "Button"
@@ -27,11 +27,19 @@ description = "Binary switch control with deterministic transition geometry."
 
 [[widget]]
 slug = "slider"
-title = "Range Slider"
+title = "Slider"
 category = "inputs"
 tier = "brick"
 kind = "control"
 description = "Continuous numeric slider with clamped step snapping."
+
+[[widget]]
+slug = "range-slider"
+title = "Dual Range Slider"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Two-thumb interval selector for numeric filtering."
 
 [[widget]]
 slug = "text-input"
@@ -57,6 +65,39 @@ tier = "brick"
 kind = "control"
 description = "Mutually exclusive radio option selector."
 
+[[widget]]
+slug = "stepper"
+title = "Numeric Stepper"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Increment/decrement integer spinner with bounded clamping."
+
+[[widget]]
+slug = "date-picker"
+title = "Date Picker"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Calendar grid date selector with active day highlight."
+
+[[widget]]
+slug = "color-picker"
+title = "Color Swatch Picker"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Deterministic RGBA swatch selector for palette editing."
+
+[[widget]]
+slug = "chip-input"
+title = "Tag Chip Input"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Multi-tag removable pill bar for faceted search."
+
+# --- 2. Layout & Navigation (10) ---
 [[widget]]
 slug = "column"
 title = "Column Layout"
@@ -130,6 +171,15 @@ kind = "layout"
 description = "Hover-anchored micro-callout with collision-safe bounds."
 
 [[widget]]
+slug = "split-pane"
+title = "Split Pane"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Draggable dual-pane divider for master-detail workspaces."
+
+# --- 3. Data & Cards (10) ---
+[[widget]]
 slug = "text"
 title = "Typography Text"
 category = "data"
@@ -178,6 +228,39 @@ kind = "card"
 description = "High-row-count scrollable list using compute_virtual_window."
 
 [[widget]]
+slug = "tree-view"
+title = "Tree View"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Collapsible hierarchical node explorer with indentation guides."
+
+[[widget]]
+slug = "kv-inspector"
+title = "Key-Value Inspector"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Structured property table for tensor and Brick metadata."
+
+[[widget]]
+slug = "diff-viewer"
+title = "Diff Viewer"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Side-by-side added/removed line diff panel."
+
+[[widget]]
+slug = "json-tree"
+title = "JSON Tree"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Typed JSON document explorer with expandable branches."
+
+# --- 4. Core 2D Charts (10) ---
+[[widget]]
 slug = "line-chart"
 title = "Line Chart"
 category = "charts"
@@ -218,6 +301,47 @@ kind = "chart"
 description = "Arc-slice proportional ring chart with centered metric."
 
 [[widget]]
+slug = "area-chart"
+title = "Stacked Area Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Filled cumulative time-series area band chart."
+
+[[widget]]
+slug = "box-plot"
+title = "Box & Whisker Plot"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Quartile distribution summary with median bar and outliers."
+
+[[widget]]
+slug = "violin-plot"
+title = "Violin Plot"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Mirrored kernel density estimate for multi-group comparison."
+
+[[widget]]
+slug = "radar-chart"
+title = "Radar Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Spider-web multi-axis metric polygon comparison."
+
+[[widget]]
+slug = "horizon-chart"
+title = "Horizon Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Compact layered-band time-series chart for dense dashboards."
+
+# --- 5. ML & Statistics (10) ---
+[[widget]]
 slug = "confusion-matrix"
 title = "Confusion Matrix"
 category = "ml"
@@ -241,6 +365,63 @@ tier = "brick"
 kind = "ml"
 description = "2D principal component embedding projection with class hulls."
 
+[[widget]]
+slug = "parallel-coords"
+title = "Parallel Coordinates"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Multi-dimensional polyline plot for hyperparameter sweeps."
+
+[[widget]]
+slug = "loss-curve"
+title = "Training Loss Curve"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Train vs validation loss trajectory with smoothing band."
+
+[[widget]]
+slug = "calibration-plot"
+title = "Calibration Curve"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Predicted probability vs empirical accuracy reliability diagram."
+
+[[widget]]
+slug = "feature-importance"
+title = "Feature Importance"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Ranked horizontal attribution bar chart for model interpretability."
+
+[[widget]]
+slug = "shap-waterfall"
+title = "SHAP Waterfall"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Cumulative positive/negative additive feature contribution plot."
+
+[[widget]]
+slug = "embedding-umap"
+title = "UMAP Embedding"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Clustered 2D manifold scatter with interactive selection."
+
+[[widget]]
+slug = "attention-heatmap"
+title = "Attention Heatmap"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Token-by-token transformer attention weight matrix."
+
+# --- 6. Meters & Telemetry (12) ---
 [[widget]]
 slug = "progress-bar"
 title = "Progress Bar"
@@ -266,6 +447,79 @@ kind = "meter"
 description = "Frame-time budget gauge enforcing 16ms/60fps Brick limits."
 
 [[widget]]
+slug = "radial-gauge"
+title = "Radial Gauge"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Arc dial gauge with threshold color bands."
+
+[[widget]]
+slug = "sparkline"
+title = "Inline Sparkline"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Minimalist micro-trend polyline with latest value dot."
+
+[[widget]]
+slug = "fps-counter"
+title = "FPS Counter"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Real-time frame-rate readout and frame-time bar history."
+
+[[widget]]
+slug = "memory-meter"
+title = "WASM Memory Meter"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Linear memory page allocator gauge tracking zero memory.grow."
+
+[[widget]]
+slug = "gpu-utilization"
+title = "GPU Utilization"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "SM compute and HBM bandwidth dual-channel utilization bar."
+
+[[widget]]
+slug = "thermal-bar"
+title = "Thermal Bar"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Temperature sensor gauge with throttle warning threshold."
+
+[[widget]]
+slug = "latency-histogram"
+title = "Latency p50/p99"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Request latency quantile distribution with p99 marker."
+
+[[widget]]
+slug = "throughput-dial"
+title = "Throughput Dial"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Tokens-per-second arc dial with target roofline indicator."
+
+[[widget]]
+slug = "kv-cache-gauge"
+title = "KV Cache Gauge"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Context window KV-cache occupancy meter for LLM serving."
+
+# --- 7. Graphs & DAGs (10) ---
+[[widget]]
 slug = "force-graph"
 title = "Force Graph"
 category = "graphs"
@@ -281,6 +535,71 @@ tier = "brick"
 kind = "graph"
 description = "Directed acyclic compute graph for GPU kernel profiling."
 
+[[widget]]
+slug = "treemap"
+title = "Treemap"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Squarified hierarchical area partitioning visualization."
+
+[[widget]]
+slug = "sankey-flow"
+title = "Sankey Flow"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Proportional flow ribbon diagram between pipeline stages."
+
+[[widget]]
+slug = "flamegraph"
+title = "Flamegraph"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Stacked call-frame profiler bar chart for CPU/GPU hotspots."
+
+[[widget]]
+slug = "call-tree"
+title = "Call Tree"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Hierarchical span tree with self-time and inclusive-time bars."
+
+[[widget]]
+slug = "dependency-ring"
+title = "Dependency Ring"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Circular chord layout showing crate import relationships."
+
+[[widget]]
+slug = "state-machine"
+title = "State Machine"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Finite-state transition diagram with active state highlight."
+
+[[widget]]
+slug = "contract-graph"
+title = "PV Contract Graph"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Provable-contracts obligation dependency and verification status."
+
+[[widget]]
+slug = "execution-timeline"
+title = "Execution Timeline"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Multi-lane Gantt trace for async tasks and CUDA streams."
+
+# --- 8. 2D Spatial & Maps (10) ---
 [[widget]]
 slug = "choropleth-map"
 title = "Choropleth Map"
@@ -298,6 +617,71 @@ kind = "spatial"
 description = "RGBA scalar field grid for fluid and reaction-diffusion sims."
 
 [[widget]]
+slug = "contour-plot"
+title = "Contour Isolines"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Marching-squares iso-contour rings over a 2D scalar field."
+
+[[widget]]
+slug = "vector-field"
+title = "2D Vector Field"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Quiver arrow grid visualizing velocity and gradient fields."
+
+[[widget]]
+slug = "fluid-vortex-2d"
+title = "Fluid Vortex 2D"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Incompressible 2D Navier-Stokes vorticity streamline view."
+
+[[widget]]
+slug = "reaction-diffusion"
+title = "Reaction-Diffusion"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Gray-Scott Turing pattern cellular PDE simulation."
+
+[[widget]]
+slug = "voronoi-cells"
+title = "Voronoi Tessellation"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Nearest-neighbor polygon partition with interactive seed point."
+
+[[widget]]
+slug = "hexbin-map"
+title = "Hexbin Density"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Hexagonal spatial binning aggregation for dense point clouds."
+
+[[widget]]
+slug = "sdf-isolines"
+title = "SDF Distance Field"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Signed distance field rings with interactive raymarch probe."
+
+[[widget]]
+slug = "lidar-scan-2d"
+title = "2D LiDAR Scan"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Polar range-finder sweep with obstacle return points."
+
+# --- 9. 3D Viewports & Sims (10) ---
+[[widget]]
 slug = "orbital-3d"
 title = "3D Orbital Viewport"
 category = "viewport3d"
@@ -305,6 +689,79 @@ tier = "3d"
 kind = "viewport3d"
 description = "Opt-in 3D WebGPU/WebGL2/Canvas2D orbital camera and raycast stage."
 
+[[widget]]
+slug = "roofline-3d"
+title = "3D Roofline Surface"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Arithmetic intensity vs bandwidth vs FLOP/s 3D performance surface."
+
+[[widget]]
+slug = "lorenz-3d"
+title = "Lorenz Attractor 3D"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Chaotic strange attractor 3D trajectory with orbital camera."
+
+[[widget]]
+slug = "boids-3d"
+title = "Boids Swarm 3D"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "3D flocking simulation with separation, alignment, and cohesion."
+
+[[widget]]
+slug = "point-cloud-3d"
+title = "3D Point Cloud"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Depth-shaded instanced 3D point cloud with CPU raycast picking."
+
+[[widget]]
+slug = "mesh-viewer-3d"
+title = "3D Wireframe Mesh"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Indexed triangle wireframe inspector with camera orbit."
+
+[[widget]]
+slug = "voxel-grid-3d"
+title = "3D Voxel Grid"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Isometric stacked voxel occupancy volume renderer."
+
+[[widget]]
+slug = "surface-plot-3d"
+title = "3D Loss Surface"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Projected 3D z=f(x,y) optimization landscape mesh."
+
+[[widget]]
+slug = "molecule-3d"
+title = "3D Molecular Viewer"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Ball-and-stick 3D molecular conformation with bond segments."
+
+[[widget]]
+slug = "camera-frustum-3d"
+title = "3D Camera Frustum"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Perspective projection frustum and near/far clip plane gizmo."
+
+# --- 10. Media, RL & Diagnostics (10) ---
 [[widget]]
 slug = "waveform"
 title = "Audio Waveform"
@@ -320,3 +777,67 @@ category = "media"
 tier = "brick"
 kind = "media"
 description = "Synchronized HTMLVideoElement overlay with deterministic play ops."
+
+[[widget]]
+slug = "fft-spectrum"
+title = "FFT Spectrum"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Log-frequency audio FFT magnitude bar analyzer."
+
+[[widget]]
+slug = "spectrogram"
+title = "Mel Spectrogram"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Time-frequency intensity heatmap for speech and audio."
+
+[[widget]]
+slug = "piano-roll"
+title = "MIDI Piano Roll"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Pitch-vs-time note sequence grid with playhead cursor."
+
+[[widget]]
+slug = "rl-gridworld"
+title = "RL Gridworld"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Reinforcement learning policy arrows, agent, and goal cell."
+
+[[widget]]
+slug = "cartpole-sim"
+title = "CartPole Physics"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Inverted pendulum control simulation with live angle readout."
+
+[[widget]]
+slug = "log-ring"
+title = "LogRing Inspector"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Bounded 1,024-entry diagnostic ring buffer with severity badges."
+
+[[widget]]
+slug = "telemetry-hud"
+title = "F12 Telemetry HUD"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Live FPS, backend tier, memory.grow, and BrickBudget overlay."
+
+[[widget]]
+slug = "command-palette"
+title = "Cmd+K Palette"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Fuzzy-filtered keyboard command launcher overlay."

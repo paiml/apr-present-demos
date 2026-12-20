@@ -96,7 +96,7 @@ main() {
     fi
     build_bundle "$wasm_path" "site/index.html" "$out_dir"
     cargo run -p gallery-core --bin gen_gallery -- registry/widgets.toml "$out_dir"
-    bash scripts/ci-check-widget-gallery.sh --registry registry/widgets.toml --dist "$out_dir" --min-widgets 40
+    bash scripts/ci-check-widget-gallery.sh --registry registry/widgets.toml --dist "$out_dir" --min-widgets 100
 }
 
 main "$@"

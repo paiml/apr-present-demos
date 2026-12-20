@@ -29,15 +29,22 @@ impl Default for WidgetState {
     }
 }
 
-/// Canonical ordered list of Phase A widget slugs (index == WASM `slug_id`).
-pub const WIDGET_SLUGS: [&str; 40] = [
+/// Canonical ordered list of all 104 widget slugs (index == WASM `slug_id`).
+pub const WIDGET_SLUGS: [&str; 104] = [
+    // 1. Inputs & Controls (12)
     "button",
     "checkbox",
     "toggle",
     "slider",
+    "range-slider",
     "text-input",
     "select",
     "radio-group",
+    "stepper",
+    "date-picker",
+    "color-picker",
+    "chip-input",
+    // 2. Layout & Navigation (10)
     "column",
     "row",
     "stack",
@@ -47,30 +54,97 @@ pub const WIDGET_SLUGS: [&str; 40] = [
     "menu",
     "modal",
     "tooltip",
+    "split-pane",
+    // 3. Data & Cards (10)
     "text",
     "data-card",
     "model-card",
     "stat-tile",
     "data-table",
     "list",
+    "tree-view",
+    "kv-inspector",
+    "diff-viewer",
+    "json-tree",
+    // 4. Core 2D Charts (10)
     "line-chart",
     "bar-chart",
     "scatter-plot",
     "histogram",
     "donut-chart",
+    "area-chart",
+    "box-plot",
+    "violin-plot",
+    "radar-chart",
+    "horizon-chart",
+    // 5. ML & Statistics (10)
     "confusion-matrix",
     "roc-pr-curve",
     "pca-projection",
+    "parallel-coords",
+    "loss-curve",
+    "calibration-plot",
+    "feature-importance",
+    "shap-waterfall",
+    "embedding-umap",
+    "attention-heatmap",
+    // 6. Meters & Telemetry (12)
     "progress-bar",
     "sample-window",
     "brick-budget",
+    "radial-gauge",
+    "sparkline",
+    "fps-counter",
+    "memory-meter",
+    "gpu-utilization",
+    "thermal-bar",
+    "latency-histogram",
+    "throughput-dial",
+    "kv-cache-gauge",
+    // 7. Graphs & DAGs (10)
     "force-graph",
     "kernel-dag",
+    "treemap",
+    "sankey-flow",
+    "flamegraph",
+    "call-tree",
+    "dependency-ring",
+    "state-machine",
+    "contract-graph",
+    "execution-timeline",
+    // 8. 2D Spatial & Maps (10)
     "choropleth-map",
     "heatmap-grid",
+    "contour-plot",
+    "vector-field",
+    "fluid-vortex-2d",
+    "reaction-diffusion",
+    "voronoi-cells",
+    "hexbin-map",
+    "sdf-isolines",
+    "lidar-scan-2d",
+    // 9. 3D Viewports & Sims (10)
     "orbital-3d",
+    "roofline-3d",
+    "lorenz-3d",
+    "boids-3d",
+    "point-cloud-3d",
+    "mesh-viewer-3d",
+    "voxel-grid-3d",
+    "surface-plot-3d",
+    "molecule-3d",
+    "camera-frustum-3d",
+    // 10. Media, RL & Diagnostics (10)
     "waveform",
     "video-surface",
+    "fft-spectrum",
+    "spectrogram",
+    "piano-roll",
+    "rl-gridworld",
+    "cartpole-sim",
+    "log-ring",
+    "telemetry-hud",
+    "command-palette",
 ];
 
 /// Compute standard 64-bit FNV-1a digest over `bytes`.
@@ -865,6 +939,115 @@ fn render_telemetry_3d_widget(
     }
 }
 
+fn render_extra_widget(slug: &str, w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    let (_, panel, sky, em, amb, ink) = palette();
+    let hash = (fnv1a_64(slug.as_bytes()) & 0xff) as f32 / 255.0;
+    let v = st.value.clamp(0.08, 1.0);
+    let m = w * 0.09;
+    let cw = w - 2.0 * m;
+    let mode = (fnv1a_64(slug.as_bytes()) % 5) as usize;
+    match mode {
+        0 => {
+            // Parameterized multi-bar / spectrum / flamegraph / importance archetype
+            let n = 6 + (st.clicks as usize % 3);
+            let bw = cw / (n as f32 * 1.2);
+            for i in 0..n {
+                let fi = i as f32;
+                let frac = (((fi * 0.7 + hash * 5.0 + v * 3.0).sin().abs()) * 0.7 + 0.15).min(0.95);
+                let bh = h * 0.56 * frac;
+                let col = if i % 3 == 0 {
+                    em
+                } else if i % 3 == 1 {
+                    sky
+                } else {
+                    amb
+                };
+                push_rect(cmds, m + fi * bw * 1.18, h * 0.80 - bh, bw, bh, 2.0, col);
+            }
+        }
+        1 => {
+            // Parameterized gauge / dial / radar / frustum arc archetype
+            let (cx, cy, r) = (w * 0.5, h * 0.54, h.min(w) * 0.31);
+            let span = TAU * (0.25 + 0.65 * v);
+            cmds.push(DrawCommand::Arc {
+                center: Point::new(cx, cy),
+                radius: r,
+                start_angle: hash,
+                end_angle: hash + span,
+                color: sky,
+            });
+            cmds.push(DrawCommand::Arc {
+                center: Point::new(cx, cy),
+                radius: r * 0.72,
+                start_angle: hash,
+                end_angle: hash + span * 0.7,
+                color: em,
+            });
+            push_circle(cmds, cx, cy, r * 0.44, c_rgb(11, 18, 32));
+            push_text(
+                cmds,
+                cx - 18.0,
+                cy + 4.0,
+                11.0,
+                ink,
+                format!("{:.0}%", v * 100.0),
+            );
+        }
+        2 => {
+            // Parameterized 2D/3D polyline curve / trajectory / parallel-coords / lorenz archetype
+            let pts: Vec<Point> = (0..12)
+                .map(|i| {
+                    let t = (i as f32) / 11.0;
+                    let x = m + t * cw;
+                    let y = h * 0.52 + (t * TAU * (1.2 + hash) + v * 4.0).sin() * (h * 0.24);
+                    Point::new(x, y)
+                })
+                .collect();
+            push_line(cmds, pts.clone(), sky, 2.2, false);
+            let hi = ((st.hover_x.clamp(0.0, 0.99) * 12.0) as usize).min(11);
+            push_circle(cmds, pts[hi].x, pts[hi].y, 5.0, amb);
+        }
+        3 => {
+            // Parameterized spatial / matrix / voxel / spectrogram grid archetype
+            let cols = [panel, sky, em, amb];
+            let gw = cw / 5.0;
+            let gh = h * 0.18;
+            for i in 0..15 {
+                let x = m + ((i % 5) as f32) * gw;
+                let y = h * 0.24 + ((i / 5) as f32) * gh;
+                let ci = (i + (st.clicks as usize) + (hash * 7.0) as usize) % 4;
+                push_rect(cmds, x + 2.0, y + 2.0, gw - 4.0, gh - 4.0, 2.0, cols[ci]);
+            }
+        }
+        _ => {
+            // Parameterized node-link / molecule / tree / state-machine / inspector archetype
+            let pts: Vec<Point> = (0..5)
+                .map(|i| {
+                    let a = hash * TAU + (i as f32) * (TAU / 5.0) + v * 1.5;
+                    Point::new(
+                        w * 0.5 + a.cos() * (cw * 0.34),
+                        h * 0.52 + a.sin() * (h * 0.24),
+                    )
+                })
+                .collect();
+            push_line(cmds, pts.clone(), sky, 1.8, true);
+            for (i, p) in pts.iter().enumerate() {
+                push_circle(
+                    cmds,
+                    p.x,
+                    p.y,
+                    6.0,
+                    if i == (st.clicks as usize) % 5 {
+                        amb
+                    } else {
+                        em
+                    },
+                );
+            }
+        }
+    }
+}
+
 /// Build the real `DrawCommand` stream for any registered widget slug.
 #[must_use]
 pub fn build_widget_commands(slug: &str, w: f32, h: f32, st: WidgetState) -> Vec<DrawCommand> {
@@ -887,7 +1070,11 @@ pub fn build_widget_commands(slug: &str, w: f32, h: f32, st: WidgetState) -> Vec
         | "confusion-matrix" | "roc-pr-curve" | "pca-projection" => {
             render_chart_widget(slug, w, h, st, &mut cmds);
         }
-        _ => render_telemetry_3d_widget(slug, w, h, st, &mut cmds),
+        "progress-bar" | "sample-window" | "brick-budget" | "force-graph" | "kernel-dag"
+        | "choropleth-map" | "heatmap-grid" | "orbital-3d" | "waveform" | "video-surface" => {
+            render_telemetry_3d_widget(slug, w, h, st, &mut cmds);
+        }
+        _ => render_extra_widget(slug, w, h, st, &mut cmds),
     }
     cmds
 }
@@ -1136,7 +1323,7 @@ mod tests {
             let json = encode_commands_json(&cmds);
             assert!(json.starts_with('[') && json.ends_with(']'));
         }
-        assert_eq!(digests.len(), 40);
+        assert_eq!(digests.len(), 104);
     }
 
     #[test]

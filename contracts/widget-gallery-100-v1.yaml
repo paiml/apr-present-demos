@@ -6,7 +6,7 @@ metadata:
   author: PAIML Engineering
   registry: false
   references:
-    - "paiml/apr-present-demos — 100+ Widget Gallery (Phase A: 40 -> Phase B: 80 -> Phase C: 104)"
+    - "paiml/apr-present-demos — 104-Widget Gallery (>= 100 strict contract, 9 pages @ 12/page)"
     - "crates/widget-scene/src/lib.rs — real DrawCommand scene builder shared by WASM stage & SVG thumbs"
     - "crates/gallery-core/src/lib.rs — pagination, filtering, and real DrawCommand -> SVG thumbnails"
     - "tests/e2e/gallery-e2e.mjs — headless Chromium CDP E2E pixel & interaction falsifier"
@@ -61,6 +61,6 @@ falsification:
     test: "node tests/e2e/gallery-e2e.mjs dist"
     evidence: "tests/e2e/gallery-e2e.mjs"
   - id: FALSIFY-GALLERY-100-001
-    description: "Planted <min_widgets, missing thumbnail, or >4 KiB thumbnail MUST fail CI"
+    description: "Planted 99-widget (<100), missing thumbnail, or >4 KiB thumbnail MUST fail CI"
     test: "bash scripts/ci-check-widget-gallery.sh --self-test"
     evidence: "scripts/ci-check-widget-gallery.sh"
