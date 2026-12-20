@@ -1,4 +1,6 @@
 /target/
+/dist/
 /.tmp-budget-test/
+/.tmp-pages-test/
 /Cargo.lock
 **/*.rs.bk

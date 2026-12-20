@@ -49,3 +49,17 @@ jobs:
         run: cargo build --workspace --target wasm32-unknown-unknown --release
       - name: Enforce 2-tier WASM gzip & zero-bloat budgets
         run: bash scripts/ci-check-wasm-budgets.sh
+      - name: Verify GitHub Pages bundle builds cleanly
+        run: |
+          bash -n scripts/build-pages.sh
+          shellcheck -S error scripts/build-pages.sh
+          bash scripts/build-pages.sh --self-test
+          bash scripts/build-pages.sh dist
+
+  gate:
+    runs-on: ubuntu-latest
+    needs: [shell-and-budget-self-test, wasm-budgets-and-tests]
+    steps:
+      - name: All required CI checks passed
+        run: |
+          printf 'PASS - apr-present-demos CI gate green\n'
