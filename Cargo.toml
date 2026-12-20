@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/gallery-core",
     "demos/hello-brick",
 ]
 

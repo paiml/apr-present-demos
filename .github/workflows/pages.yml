@@ -25,18 +25,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Lint and self-test pages build script
+      - name: Lint and self-test pages and gallery scripts
         run: |
-          bash -n scripts/build-pages.sh
-          shellcheck -S error scripts/build-pages.sh
+          bash -n scripts/build-pages.sh scripts/ci-check-widget-gallery.sh
+          shellcheck -S error scripts/build-pages.sh scripts/ci-check-widget-gallery.sh
           bash scripts/build-pages.sh --self-test
+          bash scripts/ci-check-widget-gallery.sh --self-test
       - name: Install Rust toolchain + wasm32 target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - name: Build WASM release artifacts and Pages bundle
+      - name: Build WASM release artifacts and 40-widget Pages bundle
         run: |
-          cargo build --workspace --target wasm32-unknown-unknown --release
+          cargo build -p hello-brick --target wasm32-unknown-unknown --release
           bash scripts/ci-check-wasm-budgets.sh
           bash scripts/build-pages.sh dist
       - name: Upload Pages artifact

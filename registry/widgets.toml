@@ -1,0 +1,322 @@
+# Phase A Widget Registry (40 real widgets across all 10 categories)
+# Expands: Phase A (40) -> Phase B (80) -> Phase C (104, >= 100 strict gate)
+
+[[widget]]
+slug = "button"
+title = "Button"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Interactive push button with WCAG contrast verification and press states."
+
+[[widget]]
+slug = "checkbox"
+title = "Checkbox"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Tri-state accessible checkbox with keyboard toggle support."
+
+[[widget]]
+slug = "toggle"
+title = "Toggle Switch"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Binary switch control with deterministic transition geometry."
+
+[[widget]]
+slug = "slider"
+title = "Range Slider"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Continuous numeric slider with clamped step snapping."
+
+[[widget]]
+slug = "text-input"
+title = "Text Input"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Single-line text entry with cursor and selection highlight."
+
+[[widget]]
+slug = "select"
+title = "Select Dropdown"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Option picker with keyboard navigation and closed-state badge."
+
+[[widget]]
+slug = "radio-group"
+title = "Radio Group"
+category = "inputs"
+tier = "brick"
+kind = "control"
+description = "Mutually exclusive radio option selector."
+
+[[widget]]
+slug = "column"
+title = "Column Layout"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Vertical flex container with configurable gap and alignment."
+
+[[widget]]
+slug = "row"
+title = "Row Layout"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Horizontal flex container with proportional child sizing."
+
+[[widget]]
+slug = "stack"
+title = "Stack Overlay"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Layered z-order container for HUD overlays and badges."
+
+[[widget]]
+slug = "grid"
+title = "Grid Layout"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Responsive multi-column CSS-grid-like layout primitive."
+
+[[widget]]
+slug = "container"
+title = "Container Box"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Padded bordered box with rounded corners and background fill."
+
+[[widget]]
+slug = "tabs"
+title = "Tabs Bar"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Tabbed navigation strip with active indicator bar."
+
+[[widget]]
+slug = "menu"
+title = "Menu Popup"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Trigger-anchored action menu with keyboard focus ring."
+
+[[widget]]
+slug = "modal"
+title = "Modal Dialog"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Backdrop-dimmed dialog with verified content and footer bricks."
+
+[[widget]]
+slug = "tooltip"
+title = "Tooltip"
+category = "layout"
+tier = "brick"
+kind = "layout"
+description = "Hover-anchored micro-callout with collision-safe bounds."
+
+[[widget]]
+slug = "text"
+title = "Typography Text"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Styled text primitive with XML-escaped SVG and Canvas2D parity."
+
+[[widget]]
+slug = "data-card"
+title = "Data Card"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Structured KPI summary card with delta indicator."
+
+[[widget]]
+slug = "model-card"
+title = "Model Card"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "ML model metadata card showing quantization, size, and latency."
+
+[[widget]]
+slug = "stat-tile"
+title = "Stat Tile"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Compact telemetry tile with sparkline trend."
+
+[[widget]]
+slug = "data-table"
+title = "Data Table"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "Sortable tabular grid with virtualized O(1) row windowing."
+
+[[widget]]
+slug = "list"
+title = "Virtualized List"
+category = "data"
+tier = "brick"
+kind = "card"
+description = "High-row-count scrollable list using compute_virtual_window."
+
+[[widget]]
+slug = "line-chart"
+title = "Line Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Multi-series Cartesian line plot with gridlines and axes."
+
+[[widget]]
+slug = "bar-chart"
+title = "Bar Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Grouped and stacked categorical bar visualization."
+
+[[widget]]
+slug = "scatter-plot"
+title = "Scatter Plot"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "2D point scatter with color-encoded clusters and brushing."
+
+[[widget]]
+slug = "histogram"
+title = "Histogram"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Binned frequency distribution histogram with quantile markers."
+
+[[widget]]
+slug = "donut-chart"
+title = "Donut Chart"
+category = "charts"
+tier = "brick"
+kind = "chart"
+description = "Arc-slice proportional ring chart with centered metric."
+
+[[widget]]
+slug = "confusion-matrix"
+title = "Confusion Matrix"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Classifier true-vs-predicted heatmap with per-cell counts."
+
+[[widget]]
+slug = "roc-pr-curve"
+title = "ROC / PR Curve"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "Receiver operating characteristic and precision-recall curves."
+
+[[widget]]
+slug = "pca-projection"
+title = "PCA Projection"
+category = "ml"
+tier = "brick"
+kind = "ml"
+description = "2D principal component embedding projection with class hulls."
+
+[[widget]]
+slug = "progress-bar"
+title = "Progress Bar"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Determinate horizontal progress bar with percentage label."
+
+[[widget]]
+slug = "sample-window"
+title = "Sample Window"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Rolling ring-buffer time-series trace for live metrics."
+
+[[widget]]
+slug = "brick-budget"
+title = "Brick Budget Meter"
+category = "meters"
+tier = "brick"
+kind = "meter"
+description = "Frame-time budget gauge enforcing 16ms/60fps Brick limits."
+
+[[widget]]
+slug = "force-graph"
+title = "Force Graph"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Spring-embedded node-link network topology viewer."
+
+[[widget]]
+slug = "kernel-dag"
+title = "Kernel DAG"
+category = "graphs"
+tier = "brick"
+kind = "graph"
+description = "Directed acyclic compute graph for GPU kernel profiling."
+
+[[widget]]
+slug = "choropleth-map"
+title = "Choropleth Map"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "Projected 2D polygon choropleth with linked brush selection."
+
+[[widget]]
+slug = "heatmap-grid"
+title = "2D PDE Heatmap"
+category = "spatial"
+tier = "brick"
+kind = "spatial"
+description = "RGBA scalar field grid for fluid and reaction-diffusion sims."
+
+[[widget]]
+slug = "orbital-3d"
+title = "3D Orbital Viewport"
+category = "viewport3d"
+tier = "3d"
+kind = "viewport3d"
+description = "Opt-in 3D WebGPU/WebGL2/Canvas2D orbital camera and raycast stage."
+
+[[widget]]
+slug = "waveform"
+title = "Audio Waveform"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Real-time PCM amplitude waveform visualizer."
+
+[[widget]]
+slug = "video-surface"
+title = "Video Surface"
+category = "media"
+tier = "brick"
+kind = "media"
+description = "Synchronized HTMLVideoElement overlay with deterministic play ops."
