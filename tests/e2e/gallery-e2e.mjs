@@ -20,6 +20,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.js': 'text/javascript; charset=utf-8',
+  '.nt': 'application/n-triples; charset=utf-8',
 };
 
 function findBrowser() {
@@ -226,6 +227,48 @@ try {
     if (cnt !== expected) throw new Error(`Expected ${expected} widgets in '${cat}', got ${cnt}`);
   }
   console.log(`PASS [E2E]: pagination 1->5->9 (${p1First} -> ${p5First} -> ${p9First}) and category filters (inputs=12, charts=10, viewport3d=10) verified`);
+
+  // 5. Test rmedia-preview-style Review & Debugging Toolbar + board.nt N-Triples
+  await evalJs(`document.querySelector('#cat-bar button[data-cat="all"]').click()`);
+  await evalJs(`document.getElementById('btn-approve').click()`);
+  const countsAfterApprove = await evalJs(`document.getElementById('review-counts').textContent`);
+  if (!countsAfterApprove.includes('1 approved')) {
+    throw new Error(`Expected '1 approved' after Approve click, got '${countsAfterApprove}'`);
+  }
+  await evalJs(`document.querySelector('[data-review-filter="approved"]').click()`);
+  const approvedCards = await evalJs(`document.querySelectorAll('#gallery-grid .thumb-card').length`);
+  if (approvedCards !== 1) throw new Error(`Expected 1 card under Approved filter, got ${approvedCards}`);
+
+  await evalJs(`document.querySelector('[data-review-filter="all"]').click()`);
+  const slugBeforeNext = await evalJs(`document.getElementById('stage-title').textContent`);
+  await evalJs(`document.getElementById('btn-next-widget').click()`);
+  const slugAfterNext = await evalJs(`document.getElementById('stage-title').textContent`);
+  if (slugBeforeNext === slugAfterNext) {
+    throw new Error(`Next Widget did not advance stage: '${slugBeforeNext}'`);
+  }
+
+  await evalJs(`document.getElementById('btn-block').click()`);
+  const countsAfterBlock = await evalJs(`document.getElementById('review-counts').textContent`);
+  if (!countsAfterBlock.includes('1 blocked')) {
+    throw new Error(`Expected '1 blocked' after Block click, got '${countsAfterBlock}'`);
+  }
+
+  await evalJs(`document.getElementById('btn-inspect').click()`);
+  const drawerText = await evalJs(`document.getElementById('cmd-drawer').textContent`);
+  const parsedDrawer = JSON.parse(drawerText);
+  if (!Array.isArray(parsedDrawer.commands) || parsedDrawer.commands.length === 0) {
+    throw new Error(`Inspect Commands drawer empty: ${drawerText}`);
+  }
+
+  await evalJs(`document.querySelector('[data-grid-size="l"]').click()`);
+  const gridClass = await evalJs(`document.getElementById('gallery-grid').className`);
+  if (!gridClass.includes('size-l')) throw new Error(`Expected size-l grid class, got '${gridClass}'`);
+
+  const ntResp = await fetch(`${baseUrl}board.nt`);
+  if (ntResp.status !== 200) throw new Error(`Expected HTTP 200 for board.nt, got ${ntResp.status}`);
+  const ntLines = (await ntResp.text()).trim().split('\n').filter(Boolean);
+  if (ntLines.length < 104) throw new Error(`Expected >= 104 triples in board.nt, got ${ntLines.length}`);
+  console.log(`PASS [E2E]: review/debug toolbar (Approve/Block/Inspect/Next/S-M-L) + board.nt (${ntLines.length} triples) verified`);
 
   if (errors.length > 0) {
     throw new Error(`Browser console/page errors:\n${errors.join('\n')}`);

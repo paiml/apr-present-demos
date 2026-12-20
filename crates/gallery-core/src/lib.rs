@@ -175,7 +175,29 @@ pub fn generate_gallery(registry_toml: &str, out_dir: &Path) -> Result<usize, St
     }
     let json = serde_json::to_string_pretty(&manifest).expect("manifest serializes");
     fs::write(out_dir.join("manifest.json"), json).expect("out dir is writable");
+    fs::write(out_dir.join("board.nt"), render_board_ntriples(&manifest))
+        .expect("out dir is writable");
     Ok(manifest.len())
+}
+
+/// Emit deterministic RDF N-Triples (`board.nt`) for SHACL/provenance inspection.
+#[must_use]
+pub fn render_board_ntriples(entries: &[ManifestEntry]) -> String {
+    let mut nt = String::with_capacity(entries.len() * 256);
+    for e in entries {
+        let s = format!("<urn:apr-present:widget:{}>", e.slug);
+        nt.push_str(&format!(
+            "{s} <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <urn:apr-present:Widget> .\n"
+        ));
+        nt.push_str(&format!(
+            "{s} <urn:apr-present:category> \"{}\" .\n",
+            e.category
+        ));
+        nt.push_str(&format!("{s} <urn:apr-present:tier> \"{}\" .\n", e.tier));
+        nt.push_str(&format!("{s} <urn:apr-present:fnv1a> \"{}\" .\n", e.fnv1a));
+        nt.push_str(&format!("{s} <urn:apr-present:thumb> \"{}\" .\n", e.thumb));
+    }
+    nt
 }
 
 /// CLI entrypoint used by `gen_gallery` binary.
@@ -270,6 +292,9 @@ mod tests {
         let count = run_cli(&reg_path, &out).expect("cli succeeds");
         assert!(count >= 100);
         assert!(out.join("manifest.json").is_file());
+        let nt = fs::read_to_string(out.join("board.nt")).expect("board.nt written");
+        assert!(nt.lines().count() >= count * 5);
+        assert!(nt.contains("<urn:apr-present:widget:button>"));
         assert!(out.join("thumbs/button.svg").is_file());
         assert!(run_cli(Path::new("/nonexistent/widgets.toml"), &out).is_err());
         assert!(generate_gallery(REAL_REGISTRY, &out.join("manifest.json")).is_err());
