@@ -8,7 +8,7 @@ use std::f32::consts::TAU;
 use std::fmt::Write as _;
 
 /// Interactive state passed from live pointer/keyboard events into the widget renderer.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Clone, Copy)]
 pub struct WidgetState {
     pub clicks: u32,
     pub toggled: bool,
@@ -1171,6 +1171,11 @@ mod tests {
     fn svg_and_json_cover_other_variants_and_empty_fill() {
         let cmds = vec![
             DrawCommand::stroked_rect(Rect::new(0.0, 0.0, 10.0, 10.0), StrokeStyle::default()),
+            DrawCommand::Circle {
+                center: Point::new(5.0, 5.0),
+                radius: 4.0,
+                style: BoxStyle::stroke(StrokeStyle::default()),
+            },
             DrawCommand::Opacity {
                 alpha: 0.5,
                 child: Box::new(DrawCommand::filled_rect(
