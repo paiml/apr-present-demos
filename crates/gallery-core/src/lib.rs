@@ -1,12 +1,11 @@
-//! Core pagination, filtering, validation, and deterministic `240x140` SVG thumbnail
+//! Core pagination, filtering, validation, and real `DrawCommand -> SVG` thumbnail
 //! generator for the `paiml/apr-present-demos` 100+ Widget Gallery.
 
-use presentar_core::{Canvas, Color, RecordingCanvas, Rect};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use widget_scene::{build_widget_commands, commands_to_svg, WidgetState};
 
 /// Default thumbnails displayed per gallery page.
 pub const PER_PAGE: usize = 12;
@@ -58,6 +57,7 @@ pub struct Page<'a, T> {
 /// Manifest entry written to `dist/manifest.json`.
 #[derive(Serialize)]
 pub struct ManifestEntry {
+    pub id: usize,
     pub slug: String,
     pub title: String,
     pub category: String,
@@ -140,98 +140,11 @@ pub fn paginate<T>(items: &[T], page: usize, per_page: usize) -> Page<'_, T> {
     }
 }
 
-/// Compute standard 64-bit FNV-1a digest over `bytes`.
-#[must_use]
-pub fn fnv1a_64(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
-    })
-}
-
-fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
-}
-
-const GLYPHS: &[(&str, &str)] = &[
-    (
-        "control",
-        r##"<rect x="28" y="48" width="112" height="32" rx="6" fill="#0ea5e9"/><circle cx="176" cy="64" r="14" fill="#34d399"/>"##,
-    ),
-    (
-        "layout",
-        r##"<rect x="24" y="34" width="88" height="62" rx="4" fill="#1e293b" stroke="#38bdf8"/><rect x="122" y="34" width="94" height="28" rx="4" fill="#1e293b" stroke="#38bdf8"/><rect x="122" y="68" width="94" height="28" rx="4" fill="#1e293b" stroke="#34d399"/>"##,
-    ),
-    (
-        "card",
-        r##"<rect x="24" y="34" width="192" height="66" rx="6" fill="#1e293b" stroke="#334155"/><rect x="36" y="48" width="70" height="10" rx="3" fill="#38bdf8"/><rect x="36" y="66" width="140" height="8" rx="3" fill="#64748b"/>"##,
-    ),
-    (
-        "chart",
-        r##"<path d="M24 96 L64 62 L104 78 L148 40 L204 54" fill="none" stroke="#38bdf8" stroke-width="3"/><circle cx="148" cy="40" r="4" fill="#34d399"/>"##,
-    ),
-    (
-        "ml",
-        r##"<rect x="36" y="36" width="38" height="28" fill="#0ea5e9"/><rect x="78" y="36" width="38" height="28" fill="#1e293b"/><rect x="36" y="68" width="38" height="28" fill="#1e293b"/><rect x="78" y="68" width="38" height="28" fill="#34d399"/><path d="M132 96 Q152 44 206 38" fill="none" stroke="#fbbf24" stroke-width="2.5"/>"##,
-    ),
-    (
-        "meter",
-        r##"<rect x="24" y="56" width="192" height="18" rx="9" fill="#1e293b"/><rect x="24" y="56" width="136" height="18" rx="9" fill="#34d399"/>"##,
-    ),
-    (
-        "graph",
-        r##"<line x1="48" y1="68" x2="120" y2="42" stroke="#64748b" stroke-width="2"/><line x1="120" y1="42" x2="188" y2="74" stroke="#64748b" stroke-width="2"/><circle cx="48" cy="68" r="10" fill="#38bdf8"/><circle cx="120" cy="42" r="10" fill="#34d399"/><circle cx="188" cy="74" r="10" fill="#fbbf24"/>"##,
-    ),
-    (
-        "spatial",
-        r##"<rect x="28" y="36" width="56" height="28" fill="#0284c7"/><rect x="88" y="36" width="56" height="28" fill="#0ea5e9"/><rect x="148" y="36" width="56" height="28" fill="#38bdf8"/><rect x="28" y="68" width="56" height="28" fill="#0369a1"/><rect x="88" y="68" width="56" height="28" fill="#34d399"/><rect x="148" y="68" width="56" height="28" fill="#0284c7"/>"##,
-    ),
-    (
-        "viewport3d",
-        r##"<polygon points="120,28 182,56 120,84 58,56" fill="#0ea5e9" fill-opacity="0.35" stroke="#38bdf8"/><polygon points="58,56 120,84 120,108 58,80" fill="#0284c7" fill-opacity="0.55" stroke="#38bdf8"/><polygon points="182,56 120,84 120,108 182,80" fill="#34d399" fill-opacity="0.45" stroke="#34d399"/>"##,
-    ),
-];
-
-const DEFAULT_GLYPH: &str = r##"<path d="M24 68 L44 52 L64 84 L84 40 L104 92 L124 46 L144 82 L164 56 L184 74 L208 64" fill="none" stroke="#34d399" stroke-width="2.5"/>"##;
-
-fn kind_glyph(kind: &str) -> &'static str {
-    GLYPHS
-        .iter()
-        .find_map(|&(k, v)| (k == kind).then_some(v))
-        .unwrap_or(DEFAULT_GLYPH)
-}
-
-/// Render a deterministic `240x140` XML-escaped SVG thumbnail and 64-bit FNV-1a digest.
+/// Render a deterministic `240x140` SVG thumbnail directly from the widget's real `DrawCommand`s.
 #[must_use]
 pub fn render_thumbnail_svg(spec: &WidgetSpec) -> (String, u64) {
-    let mut canvas = RecordingCanvas::new();
-    canvas.fill_rect(Rect::new(0.0, 0.0, 240.0, 140.0), Color::BLACK);
-    canvas.fill_rect(Rect::new(6.0, 6.0, 228.0, 128.0), Color::WHITE);
-    debug_assert_eq!(canvas.take_commands().len(), 2);
-
-    let title = xml_escape(&spec.title);
-    let badge = xml_escape(&spec.category);
-    let glyph = kind_glyph(&spec.kind);
-    let mut svg = String::with_capacity(512);
-    let _ = write!(
-        svg,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">"##
-    );
-    svg.push_str(r##"<rect width="240" height="140" rx="8" fill="#0b1220"/>"##);
-    svg.push_str(glyph);
-    let _ = write!(
-        svg,
-        r##"<text x="14" y="22" fill="#e6edf7" font-family="sans-serif" font-size="12" font-weight="600">{title}</text>"##
-    );
-    let _ = write!(
-        svg,
-        r##"<text x="14" y="128" fill="#8fa1bd" font-family="monospace" font-size="10">{badge}</text></svg>"##
-    );
-    let digest = fnv1a_64(svg.as_bytes());
-    (svg, digest)
+    let cmds = build_widget_commands(&spec.slug, 240.0, 140.0, WidgetState::default());
+    commands_to_svg(&cmds, 240.0, 140.0)
 }
 
 /// Generate all deterministic SVG thumbnails and `manifest.json` into `out_dir`.
@@ -242,12 +155,13 @@ pub fn generate_gallery(registry_toml: &str, out_dir: &Path) -> Result<usize, St
         return Err(e.to_string());
     }
     let mut manifest = Vec::with_capacity(widgets.len());
-    for w in &widgets {
+    for (id, w) in widgets.iter().enumerate() {
         let (svg, digest) = render_thumbnail_svg(w);
         let bytes = svg.len();
         let rel = format!("thumbs/{}.svg", w.slug);
         fs::write(out_dir.join(&rel), &svg).expect("thumbs dir is writable");
         manifest.push(ManifestEntry {
+            id,
             slug: w.slug.clone(),
             title: w.title.clone(),
             category: w.category.clone(),
@@ -273,75 +187,49 @@ pub fn run_cli(registry_path: &Path, out_dir: &Path) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use widget_scene::fnv1a_64;
 
     const REAL_REGISTRY: &str = include_str!("../../../registry/widgets.toml");
 
     #[test]
-    fn real_registry_has_40_valid_widgets_with_deterministic_thumbnails() {
+    fn real_registry_has_40_unique_drawcommand_thumbnails() {
         let widgets = parse_registry(REAL_REGISTRY).expect("valid Phase A registry");
         assert!(widgets.len() >= 40, "Phase A requires >= 40 widgets");
+        let mut digests = HashSet::new();
         for w in &widgets {
             let (svg1, d1) = render_thumbnail_svg(w);
             let (svg2, d2) = render_thumbnail_svg(w);
             assert_eq!(svg1, svg2);
             assert_eq!(d1, d2);
+            assert_eq!(d1, fnv1a_64(svg1.as_bytes()));
             assert!(svg1.len() <= MAX_THUMB_BYTES, "{} exceeded 4 KiB", w.slug);
-            assert!(svg1.starts_with("<svg ") && svg1.ends_with("</svg>"));
+            assert!(
+                digests.insert(d1),
+                "WG-RENDER-001 duplicate thumb for {}",
+                w.slug
+            );
         }
+        assert_eq!(digests.len(), widgets.len());
     }
 
     #[test]
     fn registry_validation_rejects_bad_inputs() {
         assert!(parse_registry("not valid toml [[[").is_err());
         assert!(parse_registry(
-            r#"[[widget]]
-slug = ""
-title = "T"
-category = "inputs"
-tier = "brick"
-kind = "control"
-description = "D"
-"#
+            "[[widget]]\nslug=\"\"\ntitle=\"T\"\ncategory=\"inputs\"\ntier=\"brick\"\nkind=\"control\"\ndescription=\"D\"\n"
         )
         .is_err());
         assert!(parse_registry(
-            r#"[[widget]]
-slug = "dup"
-title = "A"
-category = "inputs"
-tier = "brick"
-kind = "control"
-description = "D"
-[[widget]]
-slug = "dup"
-title = "B"
-category = "inputs"
-tier = "brick"
-kind = "control"
-description = "D"
-"#
+            "[[widget]]\nslug=\"dup\"\ntitle=\"A\"\ncategory=\"inputs\"\ntier=\"brick\"\nkind=\"control\"\ndescription=\"D\"\n\
+             [[widget]]\nslug=\"dup\"\ntitle=\"B\"\ncategory=\"inputs\"\ntier=\"brick\"\nkind=\"control\"\ndescription=\"D\"\n"
         )
         .is_err());
         assert!(parse_registry(
-            r#"[[widget]]
-slug = "bad-cat"
-title = "A"
-category = "unknown"
-tier = "brick"
-kind = "control"
-description = "D"
-"#
+            "[[widget]]\nslug=\"x\"\ntitle=\"A\"\ncategory=\"bad\"\ntier=\"brick\"\nkind=\"control\"\ndescription=\"D\"\n"
         )
         .is_err());
         assert!(parse_registry(
-            r#"[[widget]]
-slug = "bad-tier"
-title = "A"
-category = "inputs"
-tier = "wgpu"
-kind = "control"
-description = "D"
-"#
+            "[[widget]]\nslug=\"x\"\ntitle=\"A\"\ncategory=\"inputs\"\ntier=\"wgpu\"\nkind=\"control\"\ndescription=\"D\"\n"
         )
         .is_err());
     }
@@ -364,20 +252,10 @@ description = "D"
         assert_eq!(pe.page, 1);
         assert!(pe.items.is_empty());
 
-        let charts = filter_widgets(&widgets, Some("charts"), "");
-        assert_eq!(charts.len(), 5);
+        assert_eq!(filter_widgets(&widgets, Some("charts"), "").len(), 5);
         let search = filter_widgets(&widgets, Some("all"), "orbital");
         assert_eq!(search.len(), 1);
         assert_eq!(search[0].slug, "orbital-3d");
-    }
-
-    #[test]
-    fn fnv1a_and_xml_escape_are_exact() {
-        assert_eq!(fnv1a_64(b"foobar"), 0x8594_4171_f739_67e8);
-        assert_eq!(
-            xml_escape(r#"<a & "b" 'c'>"#),
-            "&lt;a &amp; &quot;b&quot; &apos;c&apos;&gt;"
-        );
     }
 
     #[test]

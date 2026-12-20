@@ -1,0 +1,10 @@
+[package]
+name = "widget-scene"
+description = "Shared real DrawCommand scene builder, SVG exporter, and compact JSON encoder for all 40+ widgets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+presentar-core = { package = "aprender-present-core", version = "0.82" }

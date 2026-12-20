@@ -61,6 +61,8 @@ jobs:
         run: bash scripts/ci-check-wasm-budgets.sh
       - name: Build & verify 40-widget gallery bundle
         run: bash scripts/build-pages.sh dist
+      - name: Run headless Chromium E2E pixel & interaction tests (WG-E2E-003)
+        run: node tests/e2e/gallery-e2e.mjs dist
 
   gate:
     runs-on: ubuntu-latest
