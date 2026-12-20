@@ -92,9 +92,11 @@ main() {
     local wasm_path="${target_dir%/}/wasm32-unknown-unknown/release/hello_brick.wasm"
 
     if [ ! -f "$wasm_path" ]; then
-        cargo build --workspace --target wasm32-unknown-unknown --release
+        cargo build -p hello-brick --target wasm32-unknown-unknown --release
     fi
     build_bundle "$wasm_path" "site/index.html" "$out_dir"
+    cargo run -p gallery-core --bin gen_gallery -- registry/widgets.toml "$out_dir"
+    bash scripts/ci-check-widget-gallery.sh --registry registry/widgets.toml --dist "$out_dir" --min-widgets 40
 }
 
 main "$@"

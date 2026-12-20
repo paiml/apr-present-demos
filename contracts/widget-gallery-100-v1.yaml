@@ -1,0 +1,54 @@
+metadata:
+  kind: pattern
+  version: "1.0.0"
+  created: "2026-12-20"
+  updated: "2026-12-20"
+  author: PAIML Engineering
+  registry: false
+  references:
+    - "paiml/apr-present-demos — 100+ Widget Gallery (Phase A: 40 -> Phase B: 80 -> Phase C: 104)"
+    - "crates/gallery-core/src/lib.rs — pagination, filtering, and deterministic 240x140 SVG thumbnails"
+  description: >
+    Contract governing the paginated 100+ Widget Gallery in paiml/apr-present-demos.
+    Enforces unique widget slugs, valid categories, deterministic 240x140 SVG thumbnails
+    <= 4 KiB each with FNV-1a digests, bounded 12-per-page pagination, 100% coverage,
+    and 2-tier WASM gzip budgets (<= 64 KiB brick / <= 600 KiB 3D).
+
+name: widget-gallery-100
+version: "1.0.0"
+scope: >
+  registry/widgets.toml, crates/gallery-core, scripts/ci-check-widget-gallery.sh,
+  and GitHub Pages dist/ gallery output.
+status: active
+
+contract: |
+  (1) UNIQUE REGISTRY SLUGS & VALID CATEGORIES: Every widget in registry/widgets.toml
+      has a unique kebab-case slug, non-empty title, valid category from the 10-category
+      taxonomy, and valid tier (brick | 3d). Phase A >= 40, Phase B >= 80, Phase C >= 100.
+  (2) DETERMINISTIC SVG THUMBNAILS: Every registered widget produces a deterministic
+      240x140 XML-escaped SVG thumbnail <= 4,096 B with a reproducible 64-bit FNV-1a digest.
+  (3) BOUNDED PAGINATION: Gallery pagination serves 12 thumbnails per page; out-of-range
+      pages clamp cleanly to [1, total_pages]; empty filter sets return 0 items cleanly.
+  (4) ZERO SILENT DROPS & 100% COVERAGE: Every registered widget passes Brick verification
+      and layout/paint smoke tests with 100% line and function coverage in CI.
+
+equations:
+  page_count:
+    description: "Total pages for N filtered widgets at P=12 per page"
+    formula: "pages(N, P) = max(1, ceil(N / P))"
+    domain: "N >= 0, P = 12"
+    codomain: "integer >= 1"
+    invariants:
+      - "pages(0, 12) = 1"
+      - "pages(40, 12) = 4"
+      - "pages(104, 12) = 9"
+
+falsification:
+  - id: FALSIFY-GALLERY-100-001
+    description: "Planted <min_widgets, missing thumbnail, or >4 KiB thumbnail MUST fail CI"
+    test: "bash scripts/ci-check-widget-gallery.sh --self-test"
+    evidence: "scripts/ci-check-widget-gallery.sh"
+  - id: FALSIFY-GALLERY-100-002
+    description: "Every registered widget produces a byte-identical <= 4 KiB SVG thumbnail"
+    test: "cargo test --workspace"
+    evidence: "crates/gallery-core/src/lib.rs"
