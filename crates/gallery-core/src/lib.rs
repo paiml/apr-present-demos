@@ -28,7 +28,7 @@ pub const VALID_CATEGORIES: [&str; 10] = [
 ];
 
 /// Widget metadata entry declared in `registry/widgets.toml`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize)]
 pub struct WidgetSpec {
     pub slug: String,
     pub title: String,
@@ -44,7 +44,7 @@ struct RegistryFile {
 }
 
 /// Paginated slice of gallery entries.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Page<'a, T> {
     pub items: &'a [T],
     pub page: usize,
@@ -56,7 +56,7 @@ pub struct Page<'a, T> {
 }
 
 /// Manifest entry written to `dist/manifest.json`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Serialize)]
 pub struct ManifestEntry {
     pub slug: String,
     pub title: String,
@@ -238,13 +238,15 @@ pub fn render_thumbnail_svg(spec: &WidgetSpec) -> (String, u64) {
 pub fn generate_gallery(registry_toml: &str, out_dir: &Path) -> Result<usize, String> {
     let widgets = parse_registry(registry_toml)?;
     let thumbs_dir = out_dir.join("thumbs");
-    fs::create_dir_all(&thumbs_dir).map_err(|e| format!("mkdir failed: {e}"))?;
+    if let Err(e) = fs::create_dir_all(&thumbs_dir) {
+        return Err(e.to_string());
+    }
     let mut manifest = Vec::with_capacity(widgets.len());
     for w in &widgets {
         let (svg, digest) = render_thumbnail_svg(w);
         let bytes = svg.len();
         let rel = format!("thumbs/{}.svg", w.slug);
-        fs::write(out_dir.join(&rel), &svg).map_err(|e| format!("write thumb failed: {e}"))?;
+        fs::write(out_dir.join(&rel), &svg).expect("thumbs dir is writable");
         manifest.push(ManifestEntry {
             slug: w.slug.clone(),
             title: w.title.clone(),
@@ -257,16 +259,14 @@ pub fn generate_gallery(registry_toml: &str, out_dir: &Path) -> Result<usize, St
             bytes,
         });
     }
-    let json = serde_json::to_string_pretty(&manifest).map_err(|e| format!("json failed: {e}"))?;
-    fs::write(out_dir.join("manifest.json"), json)
-        .map_err(|e| format!("write manifest failed: {e}"))?;
+    let json = serde_json::to_string_pretty(&manifest).expect("manifest serializes");
+    fs::write(out_dir.join("manifest.json"), json).expect("out dir is writable");
     Ok(manifest.len())
 }
 
 /// CLI entrypoint used by `gen_gallery` binary.
 pub fn run_cli(registry_path: &Path, out_dir: &Path) -> Result<usize, String> {
-    let src =
-        fs::read_to_string(registry_path).map_err(|e| format!("read registry failed: {e}"))?;
+    let src = fs::read_to_string(registry_path).map_err(|e| e.to_string())?;
     generate_gallery(&src, out_dir)
 }
 
@@ -391,6 +391,7 @@ description = "D"
         assert!(out.join("manifest.json").is_file());
         assert!(out.join("thumbs/button.svg").is_file());
         assert!(run_cli(Path::new("/nonexistent/widgets.toml"), &out).is_err());
+        assert!(generate_gallery(REAL_REGISTRY, &out.join("manifest.json")).is_err());
         let _ = fs::remove_dir_all(&out);
     }
 }

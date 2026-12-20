@@ -50,8 +50,9 @@ jobs:
         run: cargo test --workspace
       - name: Enforce 100% line & function coverage across workspace libraries
         run: |
-          cargo llvm-cov --workspace --lib --lcov --output-path lcov.info \
+          cargo llvm-cov --workspace --lib --summary-only \
             --fail-under-lines 100 --fail-under-functions 100
+          cargo llvm-cov --workspace --lib --lcov --output-path lcov.info
       - name: Run clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Build WASM release artifacts
