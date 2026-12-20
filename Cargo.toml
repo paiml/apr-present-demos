@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "demos/hello-brick",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/paiml/apr-present-demos"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Candidate-commit pre-publish gate: resolves aprender-present-* directly from a
+# candidate paiml/aprender git SHA without waiting on crates.io publication.
+[patch.crates-io]
+aprender-present-core = { git = "https://github.com/paiml/aprender.git", rev = "c4f24c1f0c8f07fc94c66fdf84f606cd304069dc" }

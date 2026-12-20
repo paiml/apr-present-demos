@@ -1,0 +1,13 @@
+[package]
+name = "hello-brick"
+description = "Minimal <= 64 KiB gz Brick-tier WASM demo for aprender-present-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+presentar-core = { package = "aprender-present-core", version = "0.82" }
