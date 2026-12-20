@@ -61,4 +61,5 @@ jobs:
     needs: [shell-and-budget-self-test, wasm-budgets-and-tests]
     steps:
       - name: All required CI checks passed
-        run: printf 'PASS: apr-present-demos CI gate green\n'
+        run: |
+          printf 'PASS - apr-present-demos CI gate green\n'
