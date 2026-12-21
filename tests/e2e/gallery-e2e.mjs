@@ -267,8 +267,21 @@ try {
   const ntResp = await fetch(`${baseUrl}board.nt`);
   if (ntResp.status !== 200) throw new Error(`Expected HTTP 200 for board.nt, got ${ntResp.status}`);
   const ntLines = (await ntResp.text()).trim().split('\n').filter(Boolean);
-  if (ntLines.length < 104) throw new Error(`Expected >= 104 triples in board.nt, got ${ntLines.length}`);
+  if (ntLines.length < 108) throw new Error(`Expected >= 108 triples in board.nt, got ${ntLines.length}`);
   console.log(`PASS [E2E]: review/debug toolbar (Approve/Block/Inspect/Next/S-M-L) + board.nt (${ntLines.length} triples) verified`);
+
+  // Verify NEW: MVU (4) filter and live distinct renders for all 4 MVU widgets.
+  await evalJs(`document.getElementById('btn-mvu-only').click()`);
+  const mvuCount = await evalJs(`document.querySelectorAll('.thumb-card').length`);
+  if (mvuCount !== 4) throw new Error(`Expected 4 MVU widget cards, got ${mvuCount}`);
+  const mvuHashes = new Set();
+  for (const mvuSlug of ['mvu-trace-cockpit', 'mvu-trace-monitor', 'mvu-selection-bus', 'mvu-state-digest']) {
+    await evalJs(`document.querySelector('[data-slug="${mvuSlug}"]').click()`);
+    const png = await evalJs(`document.getElementById('brick-canvas').toDataURL('image/png')`);
+    mvuHashes.add(png);
+  }
+  if (mvuHashes.size !== 4) throw new Error(`Expected 4 distinct MVU canvas PNGs, got ${mvuHashes.size}`);
+  console.log('PASS [E2E]: NEW: MVU (4) filter + all 4 live MVU widgets render distinct non-blank canvases');
 
   if (errors.length > 0) {
     throw new Error(`Browser console/page errors:\n${errors.join('\n')}`);

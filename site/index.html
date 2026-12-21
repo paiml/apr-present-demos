@@ -81,6 +81,7 @@
         <button class="btn" data-review-filter="previewed">Previewed</button>
         <button class="btn ok" data-review-filter="approved">Approved</button>
         <button class="btn bad" data-review-filter="blocked">Blocked</button>
+        <button class="btn" id="btn-mvu-only" type="button" title="Filter to the 4 newest MVU widgets">NEW: MVU (4)</button>
       </div>
       <div class="pill-row">
         <span class="sub" style="margin:0;">Grid:</span>
@@ -482,6 +483,15 @@
       }
 
       searchEl.addEventListener('input', () => { state.q = searchEl.value; state.page = 1; render(); });
+      document.getElementById('btn-mvu-only').addEventListener('click', () => {
+        const nextQ = state.q === 'mvu-' ? '' : 'mvu-';
+        state.q = nextQ;
+        searchEl.value = nextQ;
+        state.cat = 'all';
+        state.page = 1;
+        if (nextQ) state.widget = 'mvu-trace-cockpit';
+        render();
+      });
       valSlider.addEventListener('input', () => { state.value = Number(valSlider.value) / 100; drawStage(currentWidget()); });
       window.addEventListener('keydown', (e) => {
         if (e.key === '/' && document.activeElement !== searchEl) { e.preventDefault(); searchEl.focus(); }

@@ -3,7 +3,12 @@
 //! (`crates/gallery-core`) render the exact same `Vec<DrawCommand>` stream.
 
 use presentar_core::draw::{BoxStyle, DrawCommand, StrokeStyle};
-use presentar_core::{Color, CornerRadius, Point, Rect, TextStyle};
+use presentar_core::selection::SelectionBus;
+use presentar_core::state_hash::{hash_state_node, StateNode};
+use presentar_core::{
+    BrickTraceFrame, Color, CornerRadius, MvuController, Point, Rect, TextStyle, TraceMonitorApp,
+    TraceMsg,
+};
 use std::f32::consts::TAU;
 use std::fmt::Write as _;
 
@@ -29,8 +34,13 @@ impl Default for WidgetState {
     }
 }
 
-/// Canonical ordered list of all 104 widget slugs (index == WASM `slug_id`).
-pub const WIDGET_SLUGS: [&str; 104] = [
+/// Canonical ordered list of all 108 widget slugs (index == WASM `slug_id`).
+pub const WIDGET_SLUGS: [&str; 108] = [
+    // Featured New MVU Widgets (4)
+    "mvu-trace-cockpit",
+    "mvu-trace-monitor",
+    "mvu-selection-bus",
+    "mvu-state-digest",
     // 1. Inputs & Controls (12)
     "button",
     "checkbox",
@@ -1048,6 +1058,210 @@ fn render_extra_widget(slug: &str, w: f32, h: f32, st: WidgetState, cmds: &mut V
     }
 }
 
+fn build_demo_trace_ctrl(st: WidgetState) -> MvuController<TraceMonitorApp> {
+    let mut ctrl = MvuController::new(TraceMonitorApp::new(16));
+    let bricks = [
+        ("hca", 1.2 + st.value * 0.8),
+        ("gdn", 2.1 + st.value * 0.4),
+        ("qsa", 3.4 - st.value * 0.6),
+        ("moe", 2.8 + (st.clicks % 4) as f32 * 0.3),
+        ("lm_head", 0.9),
+    ];
+    for (idx, (name, ms)) in bricks.iter().enumerate() {
+        let _ = ctrl.dispatch(TraceMsg::Sample(BrickTraceFrame {
+            brick_name: (*name).to_string(),
+            brick_ms: *ms,
+            alloc_count: (idx as u64) + u64::from(st.clicks),
+            h2d_count: 1 + (idx as u64 % 2),
+            sync_count: 1,
+            tok_s: 115.0 + st.value * 45.0,
+        }));
+    }
+    let sel = (st.clicks as usize) % bricks.len();
+    let _ = ctrl.dispatch(TraceMsg::SelectBrick(sel));
+    if st.toggled {
+        let _ = ctrl.dispatch(TraceMsg::TogglePause);
+    }
+    ctrl
+}
+
+fn render_mvu_trace_cockpit(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    let (_, panel, accent, ok, warn, ink) = palette();
+    let pad = 12.0;
+    let ctrl = build_demo_trace_ctrl(st);
+    let app = ctrl.app();
+    let status = if app.paused() { "PAUSED" } else { "LIVE" };
+    let apr_tps = 110.0 + st.value * 60.0;
+    let llama_tps = 120.0;
+    let ratio = apr_tps / llama_tps;
+    let parity = if st.toggled { "DIVERGE" } else { "MATCH" };
+    let badge_c = if st.toggled { warn } else { ok };
+    push_rect(cmds, pad, 26.0, w - pad * 2.0, 20.0, 4.0, panel);
+    push_text(
+        cmds,
+        pad + 6.0,
+        40.0,
+        9.5,
+        accent,
+        format!("tier:webgpu | {status} | {ratio:.2}x {parity}"),
+    );
+    let bar_max = (w * 0.52 - pad).max(40.0);
+    let row_h = ((h - 76.0) / 5.0).max(9.0);
+    for (i, f) in app.frames().iter().enumerate() {
+        let y = 52.0 + i as f32 * row_h;
+        let bw = ((f.brick_ms / 4.2) * bar_max).clamp(8.0, bar_max);
+        let fill = if app.selected_brick() == Some(i) {
+            accent
+        } else {
+            badge_c
+        };
+        push_rect(cmds, pad, y, bw, (row_h - 3.0).max(5.0), 3.0, fill);
+        push_text(
+            cmds,
+            pad + bw + 5.0,
+            y + (row_h * 0.68),
+            8.5,
+            ink,
+            format!("{} {:.1}ms", f.brick_name, f.brick_ms),
+        );
+    }
+    push_text(
+        cmds,
+        pad,
+        h - 8.0,
+        8.5,
+        ok,
+        format!("apr:{apr_tps:.0} llama:{llama_tps:.0} tok/s"),
+    );
+}
+
+fn render_mvu_trace_monitor(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    let (_, panel, accent, ok, warn, _) = palette();
+    let pad = 12.0;
+    let ctrl = build_demo_trace_ctrl(st);
+    let digest = ctrl.digest().expect("finite trace state").to_hex();
+    let app = ctrl.app();
+    push_rect(cmds, pad, 28.0, w - pad * 2.0, h - 42.0, 6.0, panel);
+    let mode = if app.paused() { "PAUSED" } else { "LIVE" };
+    push_text(
+        cmds,
+        pad + 8.0,
+        46.0,
+        10.0,
+        accent,
+        format!(
+            "MvuController<{mode}> frames={} seq={}",
+            app.frames().len(),
+            ctrl.seq()
+        ),
+    );
+    push_text(
+        cmds,
+        pad + 8.0,
+        64.0,
+        9.0,
+        ok,
+        format!("blake3:{}..", &digest[..16.min(digest.len())]),
+    );
+    let step_w = ((w - pad * 2.0 - 20.0) / 5.0).max(16.0);
+    for (i, f) in app.frames().iter().enumerate() {
+        let bh = (f.brick_ms * 10.0).clamp(8.0, (h - 90.0).max(12.0));
+        let x = pad + 8.0 + i as f32 * step_w;
+        let fill = if app.selected_brick() == Some(i) {
+            warn
+        } else {
+            accent
+        };
+        push_rect(cmds, x, h - 22.0 - bh, step_w - 5.0, bh, 3.0, fill);
+    }
+}
+
+fn render_mvu_selection_bus(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    let (_, panel, accent, ok, _, ink) = palette();
+    let pad = 12.0;
+    let mut bus: SelectionBus<usize> = SelectionBus::new();
+    let active = ((st.clicks as usize) + usize::from(st.toggled)) % 3;
+    for step in 0..=active {
+        bus.select(step);
+    }
+    let card_w = (w - pad * 4.0) / 3.0;
+    for idx in 0..3usize {
+        let x = pad + idx as f32 * (card_w + pad);
+        let is_sel = bus.selected().contains(&idx);
+        let stroke = if is_sel { accent } else { panel };
+        push_stroke_rect(cmds, x, 34.0, card_w, h - 64.0, 6.0, panel, stroke);
+        push_text(
+            cmds,
+            x + 8.0,
+            56.0,
+            10.0,
+            if is_sel { ok } else { ink },
+            format!("Panel {idx}"),
+        );
+    }
+    push_text(
+        cmds,
+        pad,
+        h - 10.0,
+        9.5,
+        accent,
+        format!("SelectionBus rev={} active={active}", bus.revision()),
+    );
+}
+
+fn render_mvu_state_digest(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    let (_, panel, accent, ok, _, ink) = palette();
+    let pad = 12.0;
+    let node = StateNode {
+        x: pad,
+        y: 32.0,
+        width: w - pad * 2.0,
+        height: h - 48.0,
+        visible: true,
+        dirty: st.toggled,
+        label: format!("mvu-state:{}:{:.2}", st.clicks, st.value),
+        children: Vec::new(),
+    };
+    let hex = hash_state_node(&node).expect("finite state node").to_hex();
+    push_stroke_rect(cmds, pad, 30.0, w - pad * 2.0, h - 46.0, 6.0, panel, accent);
+    push_text(
+        cmds,
+        pad + 10.0,
+        52.0,
+        10.0,
+        ok,
+        format!(
+            "dirty={} clicks={} val={:.2}",
+            node.dirty, st.clicks, st.value
+        ),
+    );
+    push_text(
+        cmds,
+        pad + 10.0,
+        74.0,
+        9.5,
+        accent,
+        format!("SHA/BLAKE3: {}..", &hex[..20.min(hex.len())]),
+    );
+    push_text(
+        cmds,
+        pad + 10.0,
+        94.0,
+        8.5,
+        ink,
+        format!("label={}", node.label),
+    );
+}
+
+fn render_mvu_widget(slug: &str, w: f32, h: f32, st: WidgetState, cmds: &mut Vec<DrawCommand>) {
+    match slug {
+        "mvu-trace-cockpit" => render_mvu_trace_cockpit(w, h, st, cmds),
+        "mvu-trace-monitor" => render_mvu_trace_monitor(w, h, st, cmds),
+        "mvu-selection-bus" => render_mvu_selection_bus(w, h, st, cmds),
+        _ => render_mvu_state_digest(w, h, st, cmds),
+    }
+}
+
 /// Build the real `DrawCommand` stream for any registered widget slug.
 #[must_use]
 pub fn build_widget_commands(slug: &str, w: f32, h: f32, st: WidgetState) -> Vec<DrawCommand> {
@@ -1056,6 +1270,9 @@ pub fn build_widget_commands(slug: &str, w: f32, h: f32, st: WidgetState) -> Vec
     push_rect(&mut cmds, 0.0, 0.0, w, h, 8.0, bg);
     push_text(&mut cmds, 12.0, 20.0, 11.0, ink, slug.to_string());
     match slug {
+        "mvu-trace-cockpit" | "mvu-trace-monitor" | "mvu-selection-bus" | "mvu-state-digest" => {
+            render_mvu_widget(slug, w, h, st, &mut cmds);
+        }
         "button" | "checkbox" | "toggle" | "slider" | "text-input" | "select" | "radio-group" => {
             render_input_widget(slug, w, h, st, &mut cmds);
         }
@@ -1323,7 +1540,7 @@ mod tests {
             let json = encode_commands_json(&cmds);
             assert!(json.starts_with('[') && json.ends_with(']'));
         }
-        assert_eq!(digests.len(), 104);
+        assert_eq!(digests.len(), 108);
     }
 
     #[test]

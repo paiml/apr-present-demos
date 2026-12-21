@@ -1,4 +1,37 @@
-# 104-Widget Registry (10 categories: 12+10+10+10+10+12+10+10+10+10 = 104, 9 pages @ 12/page)
+# 108-Widget Registry (10 categories + 4 newest MVU widgets on Page 1, 9 pages @ 12/page)
+
+# --- Featured New MVU Widgets (4) ---
+[[widget]]
+slug = "mvu-trace-cockpit"
+title = "MVU Trace Cockpit"
+category = "meters"
+tier = "brick"
+kind = "mvu"
+description = "Pure-Rust MVU Trace Cockpit with BrickProfiler waterfall, --compare-llamacpp speedup badge, and 12px safe left padding."
+
+[[widget]]
+slug = "mvu-trace-monitor"
+title = "MVU Trace Monitor"
+category = "meters"
+tier = "brick"
+kind = "mvu"
+description = "Bounded MvuController<TraceMonitorApp> ring buffer with live BLAKE3 StateDigest and pause/resume controls."
+
+[[widget]]
+slug = "mvu-selection-bus"
+title = "MVU SelectionBus"
+category = "layout"
+tier = "brick"
+kind = "mvu"
+description = "Synchronized SelectionBus<usize> multi-panel selection with monotonic revision counter."
+
+[[widget]]
+slug = "mvu-state-digest"
+title = "MVU StateDigest"
+category = "data"
+tier = "brick"
+kind = "mvu"
+description = "Exhaustive StateNode tree canonicalizer and cross-target BLAKE3 StateDigest inspector."
 
 # --- 1. Inputs & Controls (12) ---
 [[widget]]
