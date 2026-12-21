@@ -1067,6 +1067,8 @@ fn build_demo_trace_ctrl(st: WidgetState) -> MvuController<TraceMonitorApp> {
         ("moe", 2.8 + (st.clicks % 4) as f32 * 0.3),
         ("lm_head", 0.9),
     ];
+    let total_ms: f32 = bricks.iter().map(|(_, ms)| *ms).sum();
+    let reconciled_tps = 1000.0 / total_ms.max(0.1);
     for (idx, (name, ms)) in bricks.iter().enumerate() {
         let _ = ctrl.dispatch(TraceMsg::Sample(BrickTraceFrame {
             brick_name: (*name).to_string(),
@@ -1074,7 +1076,7 @@ fn build_demo_trace_ctrl(st: WidgetState) -> MvuController<TraceMonitorApp> {
             alloc_count: (idx as u64) + u64::from(st.clicks),
             h2d_count: 1 + (idx as u64 % 2),
             sync_count: 1,
-            tok_s: 115.0 + st.value * 45.0,
+            tok_s: reconciled_tps,
         }));
     }
     let sel = (st.clicks as usize) % bricks.len();
@@ -1090,10 +1092,11 @@ fn render_mvu_trace_cockpit(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<Draw
     let pad = 12.0;
     let ctrl = build_demo_trace_ctrl(st);
     let app = ctrl.app();
-    let status = if app.paused() { "PAUSED" } else { "LIVE" };
-    let apr_tps = 110.0 + st.value * 60.0;
-    let llama_tps = 120.0;
-    let ratio = apr_tps / llama_tps;
+    let status = if app.paused() { "PAUSED" } else { "DEMO" };
+    let total_ms: f32 = app.frames().iter().map(|f| f.brick_ms).sum();
+    let apr_tps = 1000.0 / total_ms.max(0.1);
+    let ref_tps = 120.0;
+    let ratio = apr_tps / ref_tps;
     let parity = if st.toggled { "DIVERGE" } else { "MATCH" };
     let badge_c = if st.toggled { warn } else { ok };
     push_rect(cmds, pad, 26.0, w - pad * 2.0, 20.0, 4.0, panel);
@@ -1131,7 +1134,7 @@ fn render_mvu_trace_cockpit(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<Draw
         h - 8.0,
         8.5,
         ok,
-        format!("apr:{apr_tps:.0} llama:{llama_tps:.0} tok/s"),
+        format!("apr:{apr_tps:.0} ({total_ms:.1}ms) ref:{ref_tps:.0} tok/s"),
     );
 }
 
@@ -1142,7 +1145,7 @@ fn render_mvu_trace_monitor(w: f32, h: f32, st: WidgetState, cmds: &mut Vec<Draw
     let digest = ctrl.digest().expect("finite trace state").to_hex();
     let app = ctrl.app();
     push_rect(cmds, pad, 28.0, w - pad * 2.0, h - 42.0, 6.0, panel);
-    let mode = if app.paused() { "PAUSED" } else { "LIVE" };
+    let mode = if app.paused() { "PAUSED" } else { "DEMO" };
     push_text(
         cmds,
         pad + 8.0,
@@ -1592,5 +1595,20 @@ mod tests {
         assert!(svg.contains("fill=\"none\""));
         let json = encode_commands_json(&cmds);
         assert!(json.contains("{}"));
+    }
+
+    #[test]
+    fn mvu_trace_cockpit_reconciles_bars_to_tok_s_and_labels_demo() {
+        let cmds = build_widget_commands("mvu-trace-cockpit", 240.0, 140.0, WidgetState::default());
+        let (svg, _) = commands_to_svg(&cmds, 240.0, 140.0);
+        assert!(svg.contains("| DEMO |"), "expected DEMO label: {svg}");
+        assert!(
+            !svg.contains("LIVE"),
+            "static demo SVG must not claim LIVE: {svg}"
+        );
+        assert!(
+            svg.contains("apr:93 (10.8ms) ref:120 tok/s"),
+            "bars sum to 10.8ms -> 93 tok/s: {svg}"
+        );
     }
 }
