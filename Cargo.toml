@@ -22,4 +22,4 @@ strip = true
 # Candidate-commit pre-publish gate: resolves aprender-present-* directly from a
 # candidate paiml/aprender git SHA without waiting on crates.io publication.
 [patch.crates-io]
-aprender-present-core = { git = "https://github.com/paiml/aprender.git", rev = "c4f24c1f0c8f07fc94c66fdf84f606cd304069dc" }
+aprender-present-core = { git = "https://github.com/paiml/aprender.git", rev = "88aa8df743402d4a76ace4d512fbbafd13811db0" }
