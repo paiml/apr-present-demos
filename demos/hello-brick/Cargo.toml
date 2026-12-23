@@ -10,5 +10,5 @@ repository.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-presentar-core = { package = "aprender-present-core", version = "0.82" }
+presentar-core = { package = "aprender-present-core", version = "0.83" }
 widget-scene = { path = "../../crates/widget-scene" }

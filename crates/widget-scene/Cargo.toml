@@ -7,4 +7,4 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-presentar-core = { package = "aprender-present-core", version = "0.82" }
+presentar-core = { package = "aprender-present-core", version = "0.83" }
